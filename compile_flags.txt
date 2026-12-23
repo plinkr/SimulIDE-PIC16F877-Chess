@@ -1,0 +1,4 @@
+-std=gnu99
+-Wall
+-Wextra
+-Wno-unknown-pragmas

@@ -1,0 +1,22 @@
+# Checks that only complain about how the engine is written on purpose are off:
+# 8-bit arithmetic with implicit conversions, tests that include engine.c, a
+# fixed random seed and XC8's reserved names.
+Checks: >
+  -*,
+  clang-diagnostic-*,
+  clang-analyzer-*,
+  -clang-analyzer-security.insecureAPI.*,
+  bugprone-*,
+  -bugprone-assignment-in-if-condition,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-narrowing-conversions,
+  -bugprone-random-generator-seed,
+  -bugprone-reserved-identifier,
+  -bugprone-signed-bitwise,
+  -bugprone-suspicious-include,
+  -bugprone-suspicious-string-compare,
+  -bugprone-switch-missing-default-case,
+  -bugprone-unchecked-string-to-number-conversion,
+  -bugprone-unhandled-code-paths
+HeaderFilterRegex: '(engine|tables|pieces)\.h$'
