@@ -1,4 +1,4 @@
-# SimulIDE-PIC16F877-ChessEngine
+# SimulIDE-PIC16F877-Chess
 
 A chess game that runs on a PIC16F877: an 8-bit microcontroller with 368 bytes of RAM, 8192 words of
 flash and 5 MIPS. It draws the board on an ILI9341 display and takes moves from buttons or a serial
@@ -23,7 +23,8 @@ If the board is mirrored, your SimulIDE is older than the fix for the ILI9341. U
 | Action | Button key | Serial port |
 |---|---|---|
 | Move the cursor | `W` `A` `S` `D` | |
-| Pick up or drop a piece | `E` | |
+| Move the cursor diagonally | `Q` `E` `Z` `C` | |
+| Pick up or drop a piece | `F` | |
 | Play a move | | `e2e4` |
 | Next level, from 1 to 10 | `L` | `l` |
 | Swap sides | `X` | `x` |
@@ -32,12 +33,15 @@ If the board is mirrored, your SimulIDE is older than the fix for the ILI9341. U
 | Reset | `N` | |
 
 - You can also click the buttons.
+- Two directions pressed together, such as `W` and `A`, also move the cursor diagonally.
 - To castle, move the king two squares. Pawns always promote to a queen.
 - The serial port runs at 9600 baud, 8N1. The PIC sends its moves and messages there too. It ignores
   what you type while it is thinking.
 - `n` starts a new game with the same side and level. The reset button also does that on a real chip,
   but SimulIDE clears the RAM: you get White and level 10, the defaults.
-- Level 10 is the strongest.
+- Level 10 is the strongest, about 1800 Elo. See [Strength](#strength).
+- The PIC plays the first moves from a small opening book, chosen at random, so games start in
+  different ways.
 
 ### Playing Black
 
@@ -69,7 +73,7 @@ Pass the compiler directory, the one that contains `bin/xc8-cc`:
 You can set `XC8_DIR` instead, or have `xc8-cc` in `PATH`. `XC8_DFP` overrides the location of the
 device pack. The result is `main.hex`.
 
-The firmware uses 99.5% of the flash and 98% of the RAM.
+The firmware uses 98.5% of the flash and 98% of the RAM.
 
 ## Tests
 
@@ -77,11 +81,14 @@ The engine also compiles on a PC, where the C code replaces the assembly code. B
 first, then run:
 
 ```sh
-# Rules, evaluation and search
+# Rules, opening book, evaluation and search
 gcc -O2 -w -o build/perft tests/perft.c && build/perft
 
 # The assembly code against the C code, in random games
 gcc -O2 -w -o build/gendiff tests/gendiff.c && build/gendiff build/main.hex build/main.sym
+
+# Whole games against the firmware in the emulator, to check the call depth and the opening book
+gcc -O2 -w -o build/play tests/play.c && build/play build/main.hex build/main.sym
 ```
 
 `tests/bench.c` checks that the PIC and the PC choose the same moves, and measures the speed. The PIC
@@ -95,6 +102,8 @@ gcc -O2 -w -o build/pic14emu tests/pic14emu.c
 build/pic14emu build/bench.hex build/bench.sym "$(awk '$1 == "_out" { print $2 }' build/bench.sym)" 24
 ```
 
+To measure whether a change makes the engine stronger, see [Measuring the strength](tests/strength.md).
+
 ## How it works
 
 | File | Contents |
@@ -104,6 +113,7 @@ build/pic14emu build/bench.hex build/bench.sym "$(awk '$1 == "_out" { print $2 }
 | `gen.S` | Move generator, attack detection and piece values in assembly |
 | `gen_tables.py` | Source of the evaluation tables, `tables.h` and `tables.inc` |
 | `gen_pieces.py` | Source of the piece sprites and the text font, `pieces.h` |
+| `openings.txt`, `gen_book.c` | Opening lines, and the program that turns them into `book.h` |
 
 The search is an iterative deepening alpha-beta with a null window, late move reductions, null move,
 futility pruning, killer moves and a quiescence search. It visits about 1,500 positions per second.
@@ -113,12 +123,35 @@ Three limits of the chip shape the code:
 - **RAM.** There are no move lists and no transposition table. The generator finds the move that comes
   after the last one tried, and the search keeps 12 bytes per ply.
 - **Hardware stack.** Calls can only nest 8 levels, so the search is a loop, not a recursive function.
-  `build.sh` fails if the C code goes over that depth.
+  `build.sh` fails if the C code goes over that depth, but it does not see the calls inside `gen.S`.
+  `tests/play.c` does.
 - **Flash.** The sprites are compressed, and most pieces store only their left half.
 
 To change the tables or the sprites, edit the Python script and run it. `gen_pieces.py` needs NumPy,
 SciPy, Pillow and the Chess Merida Unicode and DejaVu Sans Bold fonts; their paths are at the top of
 the script.
+
+To change the openings, edit `openings.txt` and run this. The book holds up to 255 moves:
+
+```sh
+gcc -O2 -o build/gen_book gen_book.c && build/gen_book < openings.txt > build/book.h && mv build/book.h book.h
+```
+
+## Strength
+
+| Level | Approximate Elo |
+|---|---|
+| 1 | 600 |
+| 3 | 1000 |
+| 5 | 1200 |
+| 7 | 1350 |
+| 10 | 1800 |
+
+These figures are on the CCRL Blitz scale, which rates engines, and are not comparable with FIDE or
+Lichess ratings. They come from games on a PC, with the number of positions that the PIC searches in the
+time of each level, against Stockfish 19 limited with `UCI_Elo`. Level 10 scored 54% against 1700 and
+38% against 1900, in 400 games each. Expect an error of about 150 points, and more in the low levels.
+[Measuring the strength](tests/strength.md) explains how to repeat it.
 
 ## Real hardware
 

@@ -3,7 +3,8 @@
 // Wiring:
 //   ILI9341: RD4 CS, RD5 RST, RD6 DC, RC3 CK, RC5 DI
 //   Buttons to ground, with the internal pull-ups: RB0 up, RB1 down, RB2 left,
-//   RB3 right, RB4 OK, RB5 level, RB6 swap sides, RB7 start
+//   RB3 right, RB4 OK, RB5 level, RB6 swap sides, RB7 start. A diagonal
+//   button connects the pins of its two directions to ground.
 //
 //   Serial port, 9600 8N1: RC7 RX, RC6 TX
 
@@ -328,16 +329,13 @@ static void put_square(uint8_t sq) {
 static void text_start(void) { text_x = 8; }
 
 static void text_end(void) {
-    char c = '\r';
-    TXREG = c;
+    TXREG = '\r';
     while (text_x < 8 + 16 * MESSAGE_CHARS) {
         draw_char(' ', text_x, 12, 2);
         text_x += 16;
-        if (c == '\r') {
-            c = '\n';
-            TXREG = c;
-        }
     }
+    // If nothing was drawn, the '\r' is still being sent, but TXREG is free.
+    TXREG = '\n';
 }
 
 static void message(const char* s) {
@@ -371,15 +369,18 @@ static void serial_reset(void) {
 
 static uint8_t wait_key(void) {
     static uint8_t old;
-    uint8_t k;
+    uint8_t k, pressed;
     for (;;) {
         k = (uint8_t)~PORTB;
         if (k != old) {
             __delay_ms(DEBOUNCE_MS);
+            // Only new presses count, so two directions pressed one after the
+            // other add up to a single diagonal step.
+            pressed = k & (uint8_t)~old;
             old = k;
             // All the buttons at once would read as K_MOVE.
-            if (k && k != K_MOVE)
-                return k;
+            if (pressed && pressed != K_MOVE)
+                return pressed;
         }
         if (!PIR1bits.RCIF)
             continue;
@@ -480,14 +481,14 @@ static uint8_t human_move(void) {
             return k;
         }
         step = 0;
-        if (k == K_UP)
-            step = (uint8_t)-10;
-        if (k == K_DOWN)
-            step = 10;
-        if (k == K_LEFT)
-            step = (uint8_t)-1;
-        if (k == K_RIGHT)
-            step = 1;
+        if (k & K_UP)
+            step -= 10;
+        if (k & K_DOWN)
+            step += 10;
+        if (k & K_LEFT)
+            step--;
+        if (k & K_RIGHT)
+            step++;
         if (human == BLACK)
             step = -step;
         sq = old + step;

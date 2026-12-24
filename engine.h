@@ -6,7 +6,7 @@
 #endif
 
 // The board has 8 rows of 10 columns, so that a8 = 0 and h1 = 77. Columns 8 and
-// 9 hold OFF: one read tells a move that leaves the board sideways.
+// 9 hold OFF, so one read detects a move that leaves the board sideways.
 #define BOARD_CELLS 80
 #define SQ_END 78
 #define SQ(row, col) ((uint8_t)((row) * 10 + (col)))
@@ -33,6 +33,8 @@ extern uint8_t bd[BOARD_CELLS];
 extern uint8_t side; // the side to move, WHITE or BLACK
 // The move that the functions below take or return.
 extern uint8_t mv_from, mv_to;
+// Position in the opening book. With NONE, think() always searches.
+extern uint8_t book_pos;
 
 enum { ST_PLAY, ST_CHECK, ST_MATE, ST_DRAW };
 
@@ -46,8 +48,8 @@ uint8_t try_move(void);
 // mv_to.
 uint8_t game_state(void);
 
-// Leaves the best move of the side to move in mv_from and mv_to. There must be
-// a legal move.
+// Chooses a move for the side to move, from the opening book or by searching,
+// and leaves it in mv_from and mv_to. There must be a legal move.
 void think(void);
 
 #define LEVELS 10

@@ -41,6 +41,7 @@ void run(void) {
 #endif
     level = LEVELS;
     game_init();
+    book_pos = NONE;
     while (GAME[i] != END) {
         if (GAME[i] == THINK) {
             i++;

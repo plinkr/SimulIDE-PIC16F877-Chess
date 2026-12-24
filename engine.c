@@ -393,6 +393,8 @@ static void unmake(void);
 // Plays mv_from-mv_to and passes the turn. If it leaves the king in check,
 // undoes it and returns 0.
 static uint8_t make(uint8_t in_check) {
+    // The move comes from the generator, so both squares are on the board.
+    // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
     uint8_t pc = bd[mv_from], cap = bd[mv_to], k, full_test = 0;
 
     st_from[ply] = mv_from;
@@ -480,9 +482,10 @@ static void unmake(void) {
 
     k = mv_to - mv_from;
     if ((pc & 7) == PAWN) {
-        // En passant.
+        // En passant ends on rank 3 or 6, so the captured pawn is on the board.
         if (!cf && k != 10 && k != 20 && k != U(-10) && k != U(-20)) {
             if (side == WHITE)
+                // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
                 bd[mv_to + 10] = BLACK | PAWN;
             else
                 bd[mv_to - 10] = WHITE | PAWN;
@@ -855,18 +858,85 @@ void game_init(void) {
         bd[SQ(7, 0) + i] = WHITE | BACK_RANK[i];
     }
     side = WHITE;
+    book_pos = 0;
     ec = CR_WK | CR_WQ | CR_BK | CR_BQ;
     for (i = 0; i != HISTORY; i++)
         hist[i] = 0;
     refresh();
 }
 
+// The opening book is a tree in preorder, with one byte per move: the replies
+// to a move come right after it, and then the alternatives to that move. A move
+// is stored as its number in the order of the generator, captures first, so
+// book.h must be rebuilt if that order changes.
+#define BOOK_MOVE 0x3F
+#define BOOK_LEAF 0x40 // the line ends here
+#define BOOK_LAST 0x80 // no more alternatives to this move
+#ifdef NO_BOOK
+static const uint8_t BOOK[NONE];
+#else
+#include "book.h"
+#endif
+uint8_t book_pos;
+
+// Leaves in mv_from and mv_to the move of a book entry.
+static void book_move(uint8_t entry) {
+    uint8_t mode, n = BOOK[entry] & BOOK_MOVE;
+    for (mode = G_CAPS; mode <= G_QUIET; mode++) {
+        mv_from = NONE;
+        while (gen(mode))
+            if (!n--)
+                return;
+    }
+}
+
+// Returns the next alternative to a book entry that is not BOOK_LAST. It skips
+// the replies in between; 'lists' counts the lists of moves still open.
+static uint8_t book_next(uint8_t entry) {
+    uint8_t b = BOOK[entry], lists = 0;
+    for (;;) {
+        if (!(b & BOOK_LEAF))
+            lists++;
+        entry++;
+        if (!lists)
+            return entry;
+        b = BOOK[entry];
+        if (b & BOOK_LAST)
+            lists--;
+    }
+}
+
+// Returns the book position after mv_from-mv_to, or NONE if the book ends
+// there.
+static uint8_t book_follow(void) {
+    uint8_t entry = book_pos, from = mv_from, to = mv_to, next = NONE;
+
+    while (entry != NONE) {
+        book_move(entry);
+        if (mv_from == from && mv_to == to) {
+            if (!(BOOK[entry] & BOOK_LEAF))
+                next = entry + 1;
+            break;
+        }
+        if (BOOK[entry] & BOOK_LAST)
+            break;
+        entry = book_next(entry);
+    }
+    mv_from = from;
+    mv_to = to;
+    return next;
+}
+
 uint8_t try_move(void) {
+    uint8_t next;
+
     if (!(bd[mv_from] & side) || !gen(G_MATCH))
         return 0;
+    next = book_follow();
     ply = 0;
     if (!make(1))
         return 0;
+    book_pos = next;
     hist[hist_pos] = fingerprint();
     hist_pos = (hist_pos + 1) & (HISTORY - 1);
     return 1;
@@ -890,7 +960,7 @@ uint8_t game_state(void) {
 
 const uint8_t LEVEL_TICKS[LEVELS] = {5, 5, 5, 10, 10, 14, 19, 29, 48, 95};
 static const uint8_t LEVEL_DEPTH[LEVELS] = {1, 1, 1, 2, 2, 3, 3, 4, 5, 15};
-// Bit masks.
+// Masks for random_byte(): powers of two minus 1, to spread the noise evenly.
 static const uint8_t LEVEL_NOISE[LEVELS] = {
     127, 63, 15, 31, 15, 31, 7, 15, 7, 0};
 __persistent uint8_t level;
@@ -898,6 +968,14 @@ __persistent uint8_t level;
 void think(void) {
     uint8_t d, i, max = LEVEL_DEPTH[level - 1];
 
+    if (book_pos != NONE) {
+        // openings.txt explains this choice to its editors: keep it in sync.
+        i = book_pos;
+        for (d = random_byte() & 3; d; d--)
+            i = (BOOK[i] & BOOK_LAST) ? book_pos : book_next(i);
+        book_move(i);
+        return;
+    }
     noise = LEVEL_NOISE[level - 1];
     refresh();
     for (i = 0; i != MAXPLY; i++)

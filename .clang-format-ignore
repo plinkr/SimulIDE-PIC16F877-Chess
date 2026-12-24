@@ -1,3 +1,4 @@
-# Written by gen_pieces.py and gen_tables.py.
+# Generated files.
 pieces.h
 tables.h
+book.h

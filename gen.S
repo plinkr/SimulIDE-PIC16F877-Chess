@@ -49,6 +49,7 @@ FLAGS   equ 0x6C
 FROMSQ  equ 0x6D                ; the piece being moved
 EPSQ    equ 0x6E                ; en passant square, or 0
 TMP     equ 0x6F
+STEP    equ EPSQ                ; for quiet_ray, which never runs for pawns, the only users of EPSQ
 
 #define WHITE_MOVES   SIDE,3
 #define WHITE_ATTACKS ABY,3
@@ -582,60 +583,75 @@ caps_done:
     movwf FSR
     return
 
-; FSR is an empty square that the piece reaches: the next move, or the last one returned.
-QEMPTY MACRO
-    LOCAL no,notyet
-    btfss PASSED
-    goto PAGEMASK(notyet)
-    call PAGEMASK(quiet_test)
+; Quiet moves use subroutines, which are slower than the macros of the captures but take much less
+; flash. The subroutines set FOUND when the generator has to return.
+STOP_IF_FOUND MACRO
     btfsc FOUND
     goto PAGEMASK(match_yes)
-    goto PAGEMASK(no)
-notyet:
+    ENDM
+
+QLEAP MACRO step
+    movlw low(step)
+    call PAGEMASK(quiet_leap)
+    STOP_IF_FOUND
+    ENDM
+
+QRAY MACRO step
+    movlw low(step)
+    call PAGEMASK(quiet_ray)
+    STOP_IF_FOUND
+    ENDM
+
+; Moves FSR by W and checks that square. A single unsigned comparison detects both ends of the board.
+quiet_leap:
+    addwf FSR,f
+    movlw 256-BOARD0
+    addwf FSR,w
+    addlw 256-(BOARDEND-BOARD0)
+    btfsc CARRY
+    return
+    movf INDF,f
+    btfsc ZERO
+    goto PAGEMASK(quiet_empty)
+quiet_piece:
+    btfss MATCHING
+    return
+    goto PAGEMASK(match_piece)
+
+; Checks the squares from FROMSQ in steps of W.
+quiet_ray:
+    movwf STEP
+    movf FROMSQ,w
+    movwf FSR
+quiet_ray_next:
+    movf STEP,w
+    addwf FSR,f
+    movlw 256-BOARD0
+    addwf FSR,w
+    addlw 256-(BOARDEND-BOARD0)
+    btfsc CARRY
+    return
+    movf INDF,f
+    btfss ZERO
+    goto PAGEMASK(quiet_piece)
+    call PAGEMASK(quiet_empty)
+    btfss FOUND
+    goto PAGEMASK(quiet_ray_next)
+    return
+
+; FSR is an empty square that the piece can reach. Until the last move returned is found, only checks
+; if this is that move. After it, checks if this is the next one.
+quiet_empty:
+    btfsc PASSED
+    goto PAGEMASK(quiet_test)
     movf FSR,w
     xorwf LASTT,w
     btfss ZERO
-    goto PAGEMASK(no)
+    return
     btfsc MATCHING
-    goto PAGEMASK(match_yes)
+    bsf FOUND
     bsf PASSED
-no:
-    ENDM
-
-QRAY MACRO mv,step
-    LOCAL again,piece,out
-    movf FROMSQ,w
-    movwf FSR
-again:
-    MOVE mv,step,out
-    movf INDF,w
-    btfss ZERO
-    goto PAGEMASK(piece)
-    QEMPTY
-    goto PAGEMASK(again)
-piece:
-    btfsc MATCHING
-    call PAGEMASK(match_piece)
-    btfsc FOUND
-    goto PAGEMASK(match_yes)
-out:
-    ENDM
-
-QLEAP MACRO mv,step
-    LOCAL piece,out
-    MOVE mv,step,out
-    movf INDF,w
-    btfss ZERO
-    goto PAGEMASK(piece)
-    QEMPTY
-    goto PAGEMASK(out)
-piece:
-    btfsc MATCHING
-    call PAGEMASK(match_piece)
-    btfsc FOUND
-    goto PAGEMASK(match_yes)
-out:
-    ENDM
+    return
 
 ; Sets FOUND if FSR is the wanted square and holds an enemy piece.
 match_piece:
@@ -764,7 +780,8 @@ qpawn_bpromo:
     btfsc CARRY
     goto PAGEMASK(quiet_done)
 qpawn_one:
-    QEMPTY
+    call PAGEMASK(quiet_empty)
+    STOP_IF_FOUND
     movlw 256-(BOARD0+60)       ; two squares from the initial rank
     btfss WHITE_MOVES
     movlw 256-(BOARD0+10)
@@ -779,7 +796,8 @@ qpawn_one:
     movf INDF,f
     btfss ZERO
     goto PAGEMASK(qpawn_sides)
-    QEMPTY
+    call PAGEMASK(quiet_empty)
+    STOP_IF_FOUND
 qpawn_sides:
     btfss MATCHING
     goto PAGEMASK(quiet_done)
@@ -812,43 +830,43 @@ match_ep:
 quiet_not_pawn:
     decfsz TMP,f
     goto PAGEMASK(quiet_not_knight)
-    QLEAP STEPUP,-21
-    QLEAP STEPUP,2
-    QLEAP STEPUP,7
-    QLEAP STEPUP,4
-    QLEAP STEPDN,16
-    QLEAP STEPDN,4
-    QLEAP STEPDN,7
-    QLEAP STEPDN,2
+    QLEAP -21
+    QLEAP 2
+    QLEAP 7
+    QLEAP 4
+    QLEAP 16
+    QLEAP 4
+    QLEAP 7
+    QLEAP 2
     goto PAGEMASK(quiet_done)
 quiet_not_knight:
     decfsz TMP,f
     goto PAGEMASK(quiet_slider)
-    QLEAP STEPUP,-11
-    QLEAP STEPUP,2
-    QLEAP STEPDN,18
-    QLEAP STEPDN,2
-    QLEAP STEPUP,-21
-    QLEAP STEPUP,9
-    QLEAP SIDEWAYS,2
-    QLEAP STEPDN,9
+    QLEAP -11
+    QLEAP 2
+    QLEAP 18
+    QLEAP 2
+    QLEAP -21
+    QLEAP 9
+    QLEAP 2
+    QLEAP 9
     goto PAGEMASK(castling)
 quiet_slider:
     btfss TMP,0
     goto PAGEMASK(quiet_rook)
-    QRAY STEPUP,-11
-    QRAY STEPUP,-9
-    QRAY STEPDN,9
-    QRAY STEPDN,11
+    QRAY -11
+    QRAY -9
+    QRAY 9
+    QRAY 11
     movf FROMSQ,w
     movwf FSR
     btfss INDF,1                ; clear in BISHOP, set in QUEEN
     goto PAGEMASK(quiet_done)
 quiet_rook:
-    QRAY STEPUP,-10
-    QRAY STEPUP,-1
-    QRAY SIDEWAYS,1
-    QRAY STEPDN,10
+    QRAY -10
+    QRAY -1
+    QRAY 1
+    QRAY 10
 quiet_done:
     btfsc MATCHING
     goto PAGEMASK(quiet_none)
@@ -902,7 +920,8 @@ ok:
     movlw low(step)
     addwf ASQ,w
     movwf FSR
-    QEMPTY
+    call PAGEMASK(quiet_empty)
+    STOP_IF_FOUND
 out:
     ENDM
 castling:

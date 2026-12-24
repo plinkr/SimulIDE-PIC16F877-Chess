@@ -1,4 +1,5 @@
-// Tests the rules (perft), the incremental evaluation and the search on a PC.
+// Tests the rules (perft), the opening book, the incremental evaluation and the
+// search on a PC.
 //   gcc -O2 -o build/perft tests/perft.c && build/perft
 #include <stdio.h>
 #include <string.h>
@@ -38,6 +39,7 @@ static void load_fen(const char* f) {
     if (*++f != '-')
         ec |= (*f - 'a' + 1) << 4;
     refresh();
+    book_pos = NONE;
 }
 
 static void fail(const char* m) {
@@ -76,6 +78,35 @@ static uint64_t perft(int depth) {
     return n;
 }
 
+// Plays every line of the opening book. Returns the number of moves.
+static int check_book(uint8_t entry) {
+    int n = 0;
+    for (;;) {
+        uint8_t copy[BOARD_CELLS], old_side = side, old_ec = ec;
+        memcpy(copy, bd, sizeof bd);
+        book_pos = entry;
+        book_move(entry);
+        if (!try_move())
+            fail("the book has an illegal move");
+        n++;
+        if (BOOK[entry] & BOOK_LEAF) {
+            if (book_pos != NONE)
+                fail("a book line does not end");
+        } else {
+            if (book_pos != entry + 1)
+                fail("the book loses its place");
+            n += check_book(entry + 1);
+        }
+        memcpy(bd, copy, sizeof bd);
+        side = old_side;
+        ec = old_ec;
+        refresh();
+        if (BOOK[entry] & BOOK_LAST)
+            return n;
+        entry = book_next(entry);
+    }
+}
+
 int main(void) {
     // The engine only promotes to a queen. These positions have no promotions
     // up to that depth, except the fifth one: its published count is 44, and 3
@@ -98,6 +129,11 @@ int main(void) {
         {"8/8/8/2k5/2pP4/8/B7/4K3 b - d3 0 3", 1, 8},
     };
     int bad = 0;
+    game_init();
+    int book = check_book(0);
+    printf("%s opening book: %d moves\n", book == sizeof BOOK ? "OK  " : "FAIL",
+           book);
+    bad += book != sizeof BOOK;
     level = LEVELS;
     for (unsigned i = 0; i < sizeof T / sizeof *T; i++) {
         load_fen(T[i].fen);
