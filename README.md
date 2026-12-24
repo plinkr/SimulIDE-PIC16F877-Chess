@@ -26,7 +26,7 @@ If the board is mirrored, your SimulIDE is older than the fix for the ILI9341. U
 | Move the cursor diagonally | `Q` `E` `Z` `C` | |
 | Pick up or drop a piece | `F` | |
 | Play a move | | `e2e4` |
-| Next level, from 1 to 10 | `L` | `l` |
+| Next level, from 1 to 6 | `L` | `l` |
 | Swap sides | `X` | `x` |
 | Start: the PIC makes its move | `P` | `p` |
 | New game | | `n` |
@@ -35,13 +35,15 @@ If the board is mirrored, your SimulIDE is older than the fix for the ILI9341. U
 - You can also click the buttons.
 - Two directions pressed together, such as `W` and `A`, also move the cursor diagonally.
 - To castle, move the king two squares. Pawns always promote to a queen.
-- The serial port runs at 9600 baud, 8N1. The PIC sends its moves and messages there too. It ignores
-  what you type while it is thinking.
+- The serial port runs at 9600 baud, 8N1. It ignores what you type while the PIC is thinking.
+- The serial port also shows the messages of the display and every move, yours as `YOU e2e4` and the
+  PIC's as `PIC e7e5`, so the log has the whole game. After you swap sides, the names swap too.
 - `n` starts a new game with the same side and level. The reset button also does that on a real chip,
-  but SimulIDE clears the RAM: you get White and level 10, the defaults.
-- Level 10 is the strongest, about 1850 Elo. See [Strength](#strength).
+  but SimulIDE clears the RAM: you get White and level 6, the defaults.
+- Level 6 is the strongest, about 1950 Elo. See [Strength](#strength).
 - The PIC plays the first moves from a small opening book, chosen at random, so games start in
-  different ways.
+  different ways. After the book, the low levels nearly always give the same answer to the same
+  position.
 
 ### Playing Black
 
@@ -73,7 +75,7 @@ Pass the compiler directory, the one that contains `bin/xc8-cc`:
 You can set `XC8_DIR` instead, or have `xc8-cc` in `PATH`. `XC8_DFP` overrides the location of the
 device pack. The result is `main.hex`.
 
-The firmware uses 97.6% of the flash and 99% of the RAM.
+The firmware uses 97.0% of the flash and 98% of the RAM.
 
 ## Tests
 
@@ -141,16 +143,18 @@ gcc -O2 -o build/gen_book gen_book.c && build/gen_book < openings.txt > build/bo
 
 | Level | Approximate Elo |
 |---|---|
-| 1 | below 600 |
-| 3 | 1000 |
-| 5 | 1250 |
-| 7 | 1400 |
-| 10 | 1850 |
+| 1 | 1150 |
+| 2 | 1350 |
+| 3 | 1500 |
+| 4 | 1650 |
+| 5 | 1700 |
+| 6 | 1950 |
 
 These figures are on the CCRL Blitz scale, which rates engines, and are not comparable with FIDE or
 Lichess ratings. They come from games on a PC, with the number of positions that the PIC searches in the
-time of each level, against Stockfish 19 limited with `UCI_Elo`. Level 10 scored 61% against 1700 and
-45% against 1900, in 400 games each. Expect an error of about 150 points, and more in the low levels.
+time of each level, against Stockfish 19 limited with `UCI_Elo`. Level 6 scored 67% against 1700,
+55% against 1900, 40% against 2100 and 30% against 2300, in 1000 games each. Expect an error of about
+150 points, and more in the low levels.
 [Measuring the strength](tests/strength.md) explains how to repeat it.
 
 ## Real hardware

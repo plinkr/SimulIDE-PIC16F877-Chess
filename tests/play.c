@@ -21,6 +21,8 @@
 #define PIR1 ram[0x0C]
 #define TMR1IF 0x01
 #define RCIF 0x20
+#define TXIF 0x10
+#define CHAR_CYCLES 5200 // 10 bits at 9600 baud
 #define TMR1L ram[0x0E]
 #define TXREG 0x19
 #define RCREG 0x1A
@@ -28,6 +30,8 @@
 static const char* input = "";
 static uint64_t timer_offset, overflows;
 static char line[80];
+static uint64_t shift_end; // when the serial port ends the current character
+static int waiting;        // TXREG holds the next one
 static int moves, book_moves; // played by the PIC
 
 uint8_t random_byte(void) { return rand(); }
@@ -65,11 +69,23 @@ static char run(void) {
         overflows = timer >> 19;
         PIR1 |= TMR1IF;
     }
-    PIR1 = (PIR1 & ~RCIF) | (*input ? RCIF : 0);
+    if (waiting && cyc >= shift_end) {
+        waiting = 0;
+        shift_end += CHAR_CYCLES;
+    }
+    PIR1 = (PIR1 & ~(RCIF | TXIF)) | (*input ? RCIF : 0) | (waiting ? 0 : TXIF);
     if (receives && *input)
         ram[RCREG] = *input++;
     emu_step();
-    return sends ? ram[TXREG] : 0;
+    if (!sends)
+        return 0;
+    if (waiting)
+        fail("the PIC overwrites a character before sending it");
+    if (cyc >= shift_end)
+        shift_end = cyc + CHAR_CYCLES;
+    else
+        waiting = 1;
+    return ram[TXREG];
 }
 
 // Sends the text and leaves in 'line' the next line that the PIC prints.
@@ -169,9 +185,13 @@ static void play(int pic_is_white) {
         if (n || pic_is_white) {
             expect("THINKING");
             ask("");
-            if (!strncmp(line, "MATE", 4) || !strcmp(line, "STALEMATE"))
-                return;
             follow_pic();
+            uint8_t state = game_state();
+            if (state >= ST_MATE) {
+                ask("");
+                expect(state == ST_MATE ? "MATE  YOU LOSE" : "STALEMATE");
+                return;
+            }
         }
         if (n == MOVES_PER_GAME)
             return;
@@ -183,6 +203,10 @@ static void play(int pic_is_white) {
         try_move();
         ask(text);
         uint8_t state = game_state();
+        char echo[16];
+        sprintf(echo, "YOU %s%s", text, state == ST_CHECK ? " CHECK" : "");
+        expect(echo);
+        ask("");
         if (state >= ST_MATE) {
             expect(state == ST_MATE ? "MATE PIC LOSES" : "STALEMATE");
             return;

@@ -215,14 +215,15 @@ class Engine:
     """One version of the engine in this process."""
 
     def __init__(
-        self, library: Path, level: int = 10, nodes: int = 0, book: bool = True
+        self, library: Path, level: int = 0, nodes: int = 0, book: bool = True
     ):
         # The state of the engine is global and a path is only loaded once, so
         # each engine needs its own copy of the library.
         with tempfile.TemporaryDirectory() as directory:
             copy = shutil.copy2(library, Path(directory) / "engine.so")
             self.lib: ctypes.CDLL = ctypes.CDLL(copy)
-        self.level: int = level
+        self.levels: int = cast("int", self.lib.match_levels())
+        self.level: int = level or self.levels
         self.nodes: int = nodes
         self.book: bool = book
         self.cells: ctypes.Array[ctypes.c_uint8] = (
@@ -234,7 +235,7 @@ class Engine:
         self.mv_to: ctypes.c_uint8 = ctypes.c_uint8.in_dll(self.lib, "mv_to")
 
     def ticks(self) -> int:
-        table = (ctypes.c_uint8 * 10).in_dll(self.lib, "LEVEL_TICKS")
+        table = (ctypes.c_uint8 * self.levels).in_dll(self.lib, "LEVEL_TICKS")
         return bytes(table)[self.level - 1]
 
     def board(self) -> bytes:
@@ -583,7 +584,8 @@ def compare(options: Options) -> None:
             break
     budget = "equal time" if by_time else f"{options.nodes} nodes"
     kind = ", with the book" if options.book else ""
-    match = f"{new.name} vs {base.name}, level {level}, {budget}{kind}"
+    strength = f"level {level}" if level else "strongest level"
+    match = f"{new.name} vs {base.name}, {strength}, {budget}{kind}"
     bounds = f"{options.elo0:g} vs {options.elo1:g} Elo"
     log(f"{match}: {tally}. {verdict} ({bounds})")
 
@@ -592,7 +594,8 @@ def rate(options: Options) -> None:
     version = prepare(options.version, not options.nodes)
     print(version.summary())
     for level in options.level:
-        ticks = Engine(version.library, level).ticks()
+        engine = Engine(version.library, level)
+        level, ticks = engine.level, engine.ticks()
         nodes = options.nodes or version.nodes(ticks)
         results: list[tuple[int, Tally]] = []
         for elo in options.against:
@@ -620,7 +623,8 @@ def rate(options: Options) -> None:
 def speed(options: Options) -> None:
     version = prepare(options.version, True)
     ticks = Engine(version.library).ticks()
-    print(f"{version.summary()}, {version.nodes(ticks)} nodes per move at level 10")
+    nodes = version.nodes(ticks)
+    print(f"{version.summary()}, {nodes} nodes per move at the strongest level")
 
 
 def parse_options() -> Options:
@@ -656,12 +660,13 @@ def parse_options() -> Options:
             type=int,
             nargs="+",
             default=level,
-            help="levels to play at; 'compare' only uses the first one",
+            help="levels to play at; 'compare' only uses the first one; by default, the "
+            "strongest of each version",
         )
         return command
 
     command = add(
-        "compare", "Play a version against another until one is better", 20000, [10]
+        "compare", "Play a version against another until one is better", 20000, [0]
     )
     _ = command.add_argument("base", nargs="?", default="HEAD", help="git revision")
     _ = command.add_argument(
@@ -675,7 +680,7 @@ def parse_options() -> Options:
         "--book", action="store_true", help="start with the opening books"
     )
 
-    command = add("elo", "Estimate the Elo with games against Stockfish", 200, [10])
+    command = add("elo", "Estimate the Elo with games against Stockfish", 200, [0])
     _ = command.add_argument("version", nargs="?", default=WORKTREE)
     _ = command.add_argument(
         "--stockfish", default="stockfish", help="path of the program"

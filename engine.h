@@ -52,7 +52,7 @@ uint8_t game_state(void);
 // and leaves it in mv_from and mv_to. There must be a legal move.
 void think(void);
 
-#define LEVELS 10
+#define LEVELS 6
 extern __persistent uint8_t level; // 1 to LEVELS; startup does not clear it
 extern const uint8_t LEVEL_TICKS[LEVELS]; // thinking time, in units of 0.1 s
 

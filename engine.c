@@ -620,7 +620,7 @@ static uint8_t repeated(void) {
 
 static int16_t beta;
 static uint8_t node, move_count;
-static uint8_t best_from, best_to, noise, jitter;
+static uint8_t best_from, best_to;
 #if !defined(__XC8) || defined(STATS)
 uint32_t nodes;
 uint8_t last_depth;
@@ -825,13 +825,6 @@ play:
             goto pop_all;
         goto next;
     }
-    // Weak levels see each root move as up to 'noise' better. Lowering alpha
-    // before the search is needed because a move that fails low returns a
-    // bound, not its score.
-    if (ply == 0) {
-        jitter = random_byte() & noise;
-        alpha -= jitter;
-    }
     depth_left--;
     if (depth_left && move_count != NO_MOVES + 1) {
         st_captured[ply] |= F_NULL_WINDOW;
@@ -923,8 +916,6 @@ back: // v is the score of the last move
             goto after_null;
         }
         unmake();
-        if (ply == 0)
-            alpha += jitter;
         goto next;
     }
     if ((node & PH_MASK) == PH_NULL) {
@@ -958,8 +949,6 @@ back: // v is the score of the last move
         v = beta;
         goto leave;
     }
-    if (ply == 0)
-        alpha += jitter;
     goto next;
 }
 
@@ -1123,11 +1112,8 @@ uint8_t game_state(void) {
     return chk ? ST_MATE : ST_DRAW;
 }
 
-const uint8_t LEVEL_TICKS[LEVELS] = {5, 5, 5, 10, 10, 14, 19, 29, 48, 95};
-static const uint8_t LEVEL_DEPTH[LEVELS] = {1, 1, 1, 2, 2, 3, 3, 4, 5, 15};
-// Masks for random_byte(): powers of two minus 1, to spread the noise evenly.
-static const uint8_t LEVEL_NOISE[LEVELS] = {
-    127, 63, 15, 31, 15, 31, 7, 15, 7, 0};
+const uint8_t LEVEL_TICKS[LEVELS] = {5, 10, 19, 29, 48, 95};
+static const uint8_t LEVEL_DEPTH[LEVELS] = {1, 2, 3, 4, 5, 15};
 __persistent uint8_t level;
 
 void think(void) {
@@ -1141,7 +1127,6 @@ void think(void) {
         book_move(i);
         return;
     }
-    noise = LEVEL_NOISE[level - 1];
     refresh();
     for (i = 0; i != MAXPLY; i++)
         killer_from[i] = NONE;

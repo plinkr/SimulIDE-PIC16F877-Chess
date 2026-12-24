@@ -28,7 +28,7 @@ KNIGHT_COL, KNIGHT_W = 3, 22
 # These four lengths give the smallest data for this font.
 RUNS = (1, 2, 3, 6)
 # Only what the messages in main.c use. draw_char() draws 0 as O.
-LETTERS = "123456789abcdefghACDEGHIKLMNOPRSTUVY"
+LETTERS = "12345678abcdefghACDEGHIKLMNOPRSTUVY"
 LETTER_ROWS = 7
 GLYPHS = "♙♘♗♖♕♔♟♞♝♜♛♚"
 

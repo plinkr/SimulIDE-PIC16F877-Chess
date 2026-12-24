@@ -35,3 +35,28 @@
 2026-12-24  worktree, level 7, 3270 nodes vs UCI_Elo 1500: 200 games +64 =4 -132, 33.0%, Elo difference -123 [-175, -76]
 2026-12-24  worktree, level 7: about 1407 Elo
 2026-12-24  worktree vs 7b2ea43, level 10, equal time: 2000 games +1058 =506 -436, 65.5%, Elo difference +112 [+99, +125]. NOT CONCLUSIVE (0 vs 0 Elo)
+2026-12-24  From here on there are 6 levels, without random errors: 1 to 5 search to that depth, and 6 is the old 10
+2026-12-24  worktree, level 1, 1665 nodes vs UCI_Elo 1320: 200 games +27 =52 -121, 26.5%, Elo difference -177 [-227, -134]
+2026-12-24  worktree, level 1, 1665 nodes vs UCI_Elo 1500: 200 games +10 =24 -166, 11.0%, Elo difference -363 [-443, -305]
+2026-12-24  worktree, level 1: about 1141 Elo
+2026-12-24  worktree, level 2, 3330 nodes vs UCI_Elo 1320: 200 games +107 =17 -76, 57.8%, Elo difference +54 [+9, +101]
+2026-12-24  worktree, level 2, 3330 nodes vs UCI_Elo 1500: 200 games +44 =17 -139, 26.2%, Elo difference -179 [-236, -131]
+2026-12-24  worktree, level 2: about 1350 Elo
+2026-12-24  worktree, level 3, 6327 nodes vs UCI_Elo 1320: 200 games +135 =11 -54, 70.2%, Elo difference +149 [+103, +202]
+2026-12-24  worktree, level 3, 6327 nodes vs UCI_Elo 1500: 200 games +94 =4 -102, 48.0%, Elo difference -14 [-65, +36]
+2026-12-24  worktree, level 3: about 1478 Elo
+2026-12-24  worktree, level 4, 9657 nodes vs UCI_Elo 1320: 200 games +176 =9 -15, 90.2%, Elo difference +387 [+321, +481]
+2026-12-24  worktree, level 4, 9657 nodes vs UCI_Elo 1500: 200 games +126 =12 -62, 66.0%, Elo difference +115 [+70, +164]
+2026-12-24  worktree, level 4: about 1644 Elo
+2026-12-24  worktree, level 5, 15984 nodes vs UCI_Elo 1320: 200 games +176 =3 -21, 88.8%, Elo difference +359 [+292, +455]
+2026-12-24  worktree, level 5, 15984 nodes vs UCI_Elo 1500: 200 games +147 =8 -45, 75.5%, Elo difference +196 [+147, +252]
+2026-12-24  worktree, level 5: about 1690 Elo
+2026-12-24  worktree, level 6, 31622 nodes vs UCI_Elo 1700: 400 games +260 =32 -108, 69.0%, Elo difference +139 [+107, +173]
+2026-12-24  worktree, level 6, 31622 nodes vs UCI_Elo 1900: 400 games +195 =27 -178, 52.1%, Elo difference +15 [-20, +49]
+2026-12-24  worktree, level 6, 31622 nodes vs UCI_Elo 2100: 400 games +149 =34 -217, 41.5%, Elo difference -60 [-91, -29]
+2026-12-24  worktree, level 6: about 1936 Elo
+2026-12-24  worktree, level 6, 31622 nodes vs UCI_Elo 1700: 1000 games +635 =72 -293, 67.1%, Elo difference +124 [+102, +146]
+2026-12-24  worktree, level 6, 31622 nodes vs UCI_Elo 1900: 1000 games +500 =91 -409, 54.5%, Elo difference +32 [+11, +53]
+2026-12-24  worktree, level 6, 31622 nodes vs UCI_Elo 2100: 1000 games +356 =91 -553, 40.2%, Elo difference -69 [-91, -48]
+2026-12-24  worktree, level 6, 31622 nodes vs UCI_Elo 2300: 1000 games +225 =141 -634, 29.5%, Elo difference -151 [-173, -130]
+2026-12-24  worktree, level 6: about 1979 Elo

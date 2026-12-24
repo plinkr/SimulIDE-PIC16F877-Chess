@@ -14,6 +14,8 @@ uint8_t random_byte(void) {
     return (uint8_t)(random_state >> 16);
 }
 
+uint8_t match_levels(void) { return LEVELS; }
+
 void match_new_game(uint8_t new_level, uint32_t seed) {
     level = new_level;
     random_state = seed;
@@ -66,7 +68,6 @@ uint8_t match_legal_moves(uint8_t* moves) {
 int match_score(uint8_t depth) {
     nodes = 0;
     node_limit = UINT32_MAX;
-    noise = 0;
     refresh();
     memset(killer_from, NONE, sizeof killer_from);
     search(depth);

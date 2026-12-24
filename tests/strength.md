@@ -49,12 +49,13 @@ the PC choose different moves in `tests/bench.c`. It does not replace the other 
 This also needs [Stockfish](https://stockfishchess.org/download/), which can limit itself to a rating:
 
 ```sh
-tests/match.py elo --stockfish /path/to/stockfish --games 400
-tests/match.py elo --stockfish /path/to/stockfish --level 1 3 5 7 --against 1320 1500 --games 200
+tests/match.py elo --stockfish /path/to/stockfish --against 1700 1900 2100 2300 --games 1000
+tests/match.py elo --stockfish /path/to/stockfish --level 1 2 3 4 5 --against 1320 1500 --games 200
 ```
 
 The table in the README comes from these two commands, with rounded numbers; the results are in
-`tests/strength.log`. Stockfish adds randomness to its moves, so the numbers change a little each time.
+`tests/strength.log`. The lines before the note about the 6 levels use the old levels, from 1 to 10.
+Stockfish adds randomness to its moves, so the numbers change a little each time.
 
 `UCI_Elo` is anchored to the CCRL Blitz list. A limited Stockfish plays well and sometimes blunders,
 unlike a real player of that rating, so each opponent gives a different estimate. The result is the

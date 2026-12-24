@@ -336,6 +336,9 @@ static void text_end(void) {
     }
     // If nothing was drawn, the '\r' is still being sent, but TXREG is free.
     TXREG = '\n';
+    // The next message can start right now, and it would overwrite the '\n'.
+    while (!PIR1bits.TXIF)
+        ;
 }
 
 static void message(const char* s) {
@@ -533,8 +536,23 @@ void main(void) {
               C_BACKGROUND);
     draw_board();
 
+    i = 0;
     for (;;) {
         st = game_state();
+        // Every move goes out, even one that ends the game, so the serial log
+        // has the whole game.
+        if (i == K_MOVE) {
+            text_start();
+            if (side == human)
+                text("PIC ");
+            else
+                text("YOU ");
+            put_square(last_from);
+            put_square(last_to);
+            if (st == ST_CHECK)
+                text(" CHECK");
+            text_end();
+        }
         if (st == ST_MATE)
             message(side == human ? "MATE  YOU LOSE" : "MATE PIC LOSES");
         if (st == ST_DRAW)
@@ -543,19 +561,10 @@ void main(void) {
             break;
 
         if (side == human || paused) {
-            text_start();
-            if (paused) {
-                text("PRESS START");
-            } else if (last_from == NONE) {
-                text("YOUR TURN");
-            } else {
-                text("PIC ");
-                put_square(last_from);
-                put_square(last_to);
-                if (st == ST_CHECK)
-                    text(" CHECK");
-            }
-            text_end();
+            if (paused)
+                message("PRESS START");
+            else if (i != K_MOVE)
+                message("YOUR TURN");
             for (;;) {
                 i = human_move();
                 if (i == K_MOVE)
@@ -579,12 +588,7 @@ void main(void) {
                         level = 1;
                     text_start();
                     text("LEVEL ");
-                    i = level + '0';
-                    if (level == 10) {
-                        put('1');
-                        i = '0';
-                    }
-                    put(i);
+                    put(level + '0');
                     text_end();
                 } else {
                     message("ILLEGAL");
@@ -598,6 +602,7 @@ void main(void) {
             sq = mv_to;
             try_move();
             show_move(i, sq);
+            i = K_MOVE;
         }
     }
     serial_reset();
