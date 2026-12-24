@@ -165,5 +165,11 @@ int main(void) {
                nodes);
         bad += !!strcmp(s, M[i].mv);
     }
+    load_fen("r1qbk2r/npp2p1p/4p1p1/3p4/2Pn4/bP1P4/P2nQPPP/R1B1RBNR b - - 0 1");
+    nodes = 0;
+    node_limit = 0;
+    think();
+    printf("%s a move without time to think\n", try_move() ? "OK  " : "FAIL");
+    bad += mv_from == NONE;
     return bad;
 }

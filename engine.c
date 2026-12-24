@@ -48,12 +48,14 @@ static uint8_t killer_from[MAXPLY], killer_to[MAXPLY];
 #define DEPTH_MASK 0x0F
 #define PH_FIRST 0x00
 #define PH_CAPS 0x10
-#define PH_KILLER 0x20
+// The last capture was already returned.
+#define PH_NO_CAPS 0x20
+#define PH_KILLER 0x30
 // Quiet moves to a square that is worth more for the piece.
-#define PH_QUIET 0x30
+#define PH_QUIET 0x40
 // The other quiet moves.
-#define PH_LATE 0x40
-#define PH_NULL 0x50
+#define PH_LATE 0x50
+#define PH_NULL 0x60
 #define PH_MASK 0x70
 #define F_CHECK 0x80
 
@@ -96,6 +98,8 @@ uint8_t asm_work[8] AT(0x1E8);
 extern uint8_t gen(uint8_t mode);
 extern uint8_t attacked_asm(void);
 extern uint8_t value_asm(uint8_t pc);
+// The flag of the same name in gen.S.
+#define MORE_CAPTURES (asm_work[4] & 0x20)
 static uint8_t value(uint8_t pc, uint8_t sq) {
     asm_sq = sq;
     return value_asm(pc);
@@ -156,7 +160,9 @@ static uint8_t attacked(uint8_t sq, uint8_t by) {
 }
 
 static uint8_t g_mode, g_last_from, g_last_to, g_last_key, g_best_key, g_passed,
-    g_from;
+    g_from, g_captures;
+
+#define MORE_CAPTURES (g_captures > 1)
 
 // Captures are ordered by victim ('key') and then by the order of the scan.
 // Keeps the first one that comes after the last capture returned.
@@ -168,6 +174,7 @@ static void offer(uint8_t to, uint8_t key) {
             g_passed = 1;
         return;
     }
+    g_captures++;
     if (key > g_best_key) {
         g_best_key = key;
         mv_from = g_from;
@@ -197,6 +204,7 @@ static uint8_t gen(uint8_t mode) {
     g_best_key = 0;
     g_last_key = 7;
     g_passed = 0;
+    g_captures = 0;
     sq = 0;
     if (mv_from == NONE) {
         g_passed = 1;
@@ -571,7 +579,9 @@ enter:
 #if !defined(__XC8) || defined(STATS)
     nodes++;
 #endif
-    if (!stop && time_up())
+    // A tactical position can take all the time of a low level in the first
+    // move, and think() must return one.
+    if (!stop && best_from != NONE && time_up())
         stop = 1;
     if (stop) {
         v = 0;
@@ -646,9 +656,12 @@ next:
             mv_from = NONE;
     caps_again:
         if (gen(G_CAPS)) {
+            // Saves a scan of the board that would find nothing.
+            if (!MORE_CAPTURES)
+                node += PH_NO_CAPS - PH_CAPS;
             if (ply == 0) {
                 if (mv_from == killer_from[0] && mv_to == killer_to[0])
-                    goto caps_again;
+                    goto skip_capture;
             } else if (depth_left == 0) {
                 ph = bd[mv_to] & 7;
                 if (!ph)
@@ -663,10 +676,16 @@ next:
                 if (PIECE_VALUE[bd[mv_from] & 7] >
                         PIECE_VALUE[ph] + EVEN_TRADE &&
                     attacked(mv_to, side ^ OFF))
-                    goto caps_again;
+                    goto skip_capture;
             }
             goto play;
+        skip_capture:
+            if ((node & PH_MASK) == PH_CAPS)
+                goto caps_again;
         }
+        ph = PH_NO_CAPS;
+    }
+    if (ph == PH_NO_CAPS) {
         if (depth_left == 0)
             goto done;
         node = (node & U(~PH_MASK)) | PH_KILLER;

@@ -56,9 +56,10 @@ STEP    equ EPSQ                ; for quiet_ray, which never runs for pawns, the
 #define BLACK_PIECE   ABY,4
 
 #define PASSED        FLAGS,0   // the scan is past the last move returned
-#define BEST_POSSIBLE FLAGS,1   // no later capture can beat the one found
 #define WANT_BETTER   FLAGS,2
 #define WANT_WORSE    FLAGS,3
+#define ONE_CAPTURE   FLAGS,4   // engine.c also reads the next one
+#define MORE_CAPTURES FLAGS,5
 #define FOUND         FLAGS,6
 #define MATCHING      FLAGS,7
 FILTERS equ 0x0C                ; WANT_BETTER and WANT_WORSE, the same bits as in the mode
@@ -311,15 +312,15 @@ offer_key:
     bsf PASSED
     return
 offer_new:
+    btfsc ONE_CAPTURE
+    bsf MORE_CAPTURES
+    bsf ONE_CAPTURE
     movf TMP,w
     subwf BESTK,w
     btfsc CARRY
     return
     movf TMP,w
     movwf BESTK
-    xorwf LASTK,w
-    btfsc ZERO
-    bsf BEST_POSSIBLE
     movf FROMSQ,w
     movwf MVF
     movf FSR,w
@@ -431,8 +432,6 @@ caps_loop:
     call PAGEMASK(caps_own)
     incf FSR,f
     ENDM
-    btfsc BEST_POSSIBLE
-    goto PAGEMASK(gen_end)
     incf FSR,f
     incf FSR,f
     movf FSR,w

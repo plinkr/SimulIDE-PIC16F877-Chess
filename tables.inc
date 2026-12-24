@@ -4,387 +4,387 @@ table_mg:
     retlw 20
     retlw 20
     retlw 20
-    retlw 30
-    retlw 30
-    retlw 30
-    retlw 31
-    retlw 21
-    retlw 22
-    retlw 23
+    retlw 33
     retlw 27
+    retlw 29
+    retlw 32
+    retlw 17
+    retlw 24
+    retlw 21
+    retlw 26
+    retlw 14
+    retlw 21
+    retlw 20
+    retlw 22
+    retlw 12
+    retlw 18
     retlw 17
     retlw 20
-    retlw 20
-    retlw 22
-    retlw 16
-    retlw 19
-    retlw 18
-    retlw 22
-    retlw 16
-    retlw 21
-    retlw 18
-    retlw 19
-    retlw 16
-    retlw 21
+    retlw 13
     retlw 20
     retlw 16
+    retlw 15
+    retlw 11
+    retlw 20
+    retlw 16
+    retlw 11
     retlw 20
     retlw 20
     retlw 20
     retlw 20
-    retlw 52
+    retlw 45
+    retlw 55
     retlw 56
-    retlw 58
-    retlw 58
+    retlw 57
     retlw 56
+    retlw 61
+    retlw 64
+    retlw 63
+    retlw 56
+    retlw 71
+    retlw 70
+    retlw 74
+    retlw 63
+    retlw 63
+    retlw 69
+    retlw 71
     retlw 60
+    retlw 63
     retlw 65
-    retlw 64
-    retlw 58
-    retlw 64
     retlw 67
-    retlw 68
-    retlw 59
+    retlw 58
     retlw 65
+    retlw 65
+    retlw 65
+    retlw 58
+    retlw 59
+    retlw 63
+    retlw 62
+    retlw 54
+    retlw 58
+    retlw 58
+    retlw 58
+    retlw 44
+    retlw 42
+    retlw 42
+    retlw 40
+    retlw 44
+    retlw 42
+    retlw 42
+    retlw 40
+    retlw 43
+    retlw 42
+    retlw 42
+    retlw 40
+    retlw 44
+    retlw 42
+    retlw 42
+    retlw 40
+    retlw 45
+    retlw 44
+    retlw 42
+    retlw 41
+    retlw 49
+    retlw 46
+    retlw 44
+    retlw 40
+    retlw 56
+    retlw 58
+    retlw 51
+    retlw 45
+    retlw 56
+    retlw 61
+    retlw 50
+    retlw 55
+    retlw 62
+    retlw 62
+    retlw 64
+    retlw 64
+    retlw 64
+    retlw 68
+    retlw 69
+    retlw 66
+    retlw 70
+    retlw 71
+    retlw 74
+    retlw 73
+    retlw 69
+    retlw 72
+    retlw 72
+    retlw 74
+    retlw 65
+    retlw 69
+    retlw 72
+    retlw 74
     retlw 67
     retlw 70
-    retlw 59
+    retlw 69
+    retlw 69
+    retlw 66
+    retlw 70
+    retlw 67
+    retlw 68
     retlw 64
     retlw 66
-    retlw 68
-    retlw 59
-    retlw 64
     retlw 65
-    retlw 65
-    retlw 56
-    retlw 60
     retlw 63
-    retlw 61
-    retlw 54
-    retlw 55
-    retlw 58
-    retlw 58
-    retlw 44
-    retlw 42
-    retlw 42
-    retlw 40
-    retlw 44
-    retlw 42
-    retlw 42
-    retlw 40
-    retlw 44
-    retlw 42
-    retlw 42
-    retlw 40
-    retlw 44
-    retlw 42
-    retlw 42
-    retlw 40
-    retlw 46
-    retlw 44
-    retlw 44
-    retlw 42
-    retlw 48
-    retlw 46
-    retlw 46
-    retlw 45
-    retlw 54
-    retlw 55
-    retlw 51
-    retlw 47
-    retlw 54
-    retlw 56
-    retlw 50
-    retlw 53
-    retlw 62
-    retlw 64
-    retlw 64
-    retlw 64
-    retlw 64
-    retlw 66
-    retlw 66
-    retlw 66
-    retlw 64
-    retlw 66
-    retlw 67
-    retlw 69
-    retlw 64
-    retlw 69
-    retlw 68
-    retlw 69
-    retlw 64
-    retlw 67
-    retlw 69
-    retlw 69
-    retlw 65
-    retlw 68
-    retlw 68
-    retlw 68
-    retlw 64
-    retlw 66
-    retlw 66
-    retlw 67
-    retlw 62
-    retlw 64
-    retlw 63
-    retlw 64
+    retlw 101
     retlw 100
-    retlw 100
-    retlw 100
-    retlw 100
+    retlw 101
+    retlw 101
+    retlw 101
     retlw 102
-    retlw 103
-    retlw 103
     retlw 104
+    retlw 105
     retlw 99
-    retlw 100
-    retlw 100
-    retlw 100
+    retlw 102
+    retlw 101
+    retlw 102
     retlw 99
-    retlw 100
-    retlw 100
-    retlw 100
-    retlw 99
-    retlw 99
-    retlw 100
-    retlw 100
     retlw 98
-    retlw 100
-    retlw 100
-    retlw 99
-    retlw 95
-    retlw 100
-    retlw 100
-    retlw 100
-    retlw 95
+    retlw 102
+    retlw 101
+    retlw 96
+    retlw 94
     retlw 97
-    retlw 100
-    retlw 99
+    retlw 98
+    retlw 93
+    retlw 96
+    retlw 96
+    retlw 95
+    retlw 89
+    retlw 94
+    retlw 96
+    retlw 97
+    retlw 95
+    retlw 93
+    retlw 96
+    retlw 96
+    retlw 187
+    retlw 190
+    retlw 191
+    retlw 192
     retlw 186
-    retlw 188
-    retlw 188
     retlw 189
-    retlw 188
-    retlw 190
-    retlw 191
-    retlw 190
-    retlw 188
-    retlw 190
-    retlw 192
-    retlw 192
-    retlw 190
-    retlw 190
-    retlw 191
-    retlw 192
-    retlw 190
-    retlw 190
-    retlw 191
+    retlw 195
+    retlw 193
+    retlw 189
+    retlw 194
+    retlw 194
+    retlw 198
     retlw 192
     retlw 188
-    retlw 191
+    retlw 194
+    retlw 193
+    retlw 189
     retlw 191
     retlw 190
-    retlw 188
+    retlw 192
+    retlw 190
     retlw 190
     retlw 191
     retlw 189
+    retlw 187
+    retlw 189
+    retlw 192
+    retlw 190
     retlw 186
-    retlw 188
-    retlw 188
+    retlw 186
+    retlw 187
     retlw 189
 table_eg:
     retlw 22
     retlw 22
     retlw 22
     retlw 22
-    retlw 45
+    retlw 43
+    retlw 43
     retlw 42
-    retlw 42
-    retlw 41
-    retlw 35
-    retlw 33
+    retlw 40
     retlw 31
-    retlw 33
-    retlw 25
-    retlw 25
-    retlw 24
-    retlw 24
-    retlw 22
-    retlw 22
-    retlw 22
-    retlw 22
+    retlw 31
+    retlw 27
+    retlw 29
     retlw 22
     retlw 23
+    retlw 20
+    retlw 20
+    retlw 20
     retlw 21
-    retlw 22
-    retlw 22
-    retlw 23
-    retlw 22
+    retlw 19
+    retlw 19
+    retlw 19
     retlw 21
+    retlw 18
+    retlw 19
+    retlw 19
+    retlw 21
+    retlw 20
+    retlw 19
     retlw 22
     retlw 22
     retlw 22
     retlw 22
-    retlw 54
+    retlw 49
     retlw 56
     retlw 58
-    retlw 58
-    retlw 56
-    retlw 60
-    retlw 64
+    retlw 57
+    retlw 55
+    retlw 59
+    retlw 63
     retlw 63
     retlw 58
     retlw 64
-    retlw 65
-    retlw 66
-    retlw 58
-    retlw 65
-    retlw 66
     retlw 67
-    retlw 58
+    retlw 65
+    retlw 57
+    retlw 61
+    retlw 65
+    retlw 66
+    retlw 57
+    retlw 61
     retlw 64
-    retlw 67
     retlw 66
-    retlw 58
-    retlw 65
-    retlw 66
-    retlw 67
     retlw 56
     retlw 60
+    retlw 63
     retlw 64
-    retlw 64
-    retlw 54
+    retlw 55
+    retlw 60
+    retlw 62
+    retlw 59
+    retlw 53
+    retlw 55
     retlw 56
     retlw 58
-    retlw 58
-    retlw 40
-    retlw 42
+    retlw 41
     retlw 44
-    retlw 46
-    retlw 44
+    retlw 45
     retlw 47
     retlw 48
+    retlw 50
     retlw 51
-    retlw 45
-    retlw 49
+    retlw 51
+    retlw 48
     retlw 54
-    retlw 56
-    retlw 45
-    retlw 49
-    retlw 54
-    retlw 52
-    retlw 44
-    retlw 49
-    retlw 54
-    retlw 54
-    retlw 45
-    retlw 49
     retlw 53
-    retlw 54
-    retlw 44
+    retlw 48
+    retlw 47
+    retlw 53
+    retlw 53
+    retlw 55
+    retlw 43
+    retlw 51
+    retlw 51
+    retlw 52
+    retlw 43
+    retlw 47
+    retlw 50
+    retlw 51
+    retlw 45
     retlw 46
-    retlw 51
-    retlw 51
-    retlw 40
-    retlw 45
-    retlw 45
+    retlw 48
+    retlw 48
+    retlw 41
     retlw 44
+    retlw 43
+    retlw 43
     retlw 62
     retlw 64
+    retlw 63
+    retlw 62
+    retlw 62
+    retlw 65
+    retlw 67
     retlw 64
-    retlw 64
-    retlw 64
-    retlw 66
+    retlw 63
+    retlw 65
     retlw 66
     retlw 65
-    retlw 64
-    retlw 66
-    retlw 67
-    retlw 66
     retlw 63
-    retlw 67
-    retlw 66
-    retlw 67
-    retlw 64
-    retlw 66
-    retlw 67
-    retlw 68
-    retlw 64
-    retlw 67
-    retlw 68
-    retlw 68
-    retlw 64
-    retlw 67
     retlw 66
     retlw 65
+    retlw 67
+    retlw 63
+    retlw 64
+    retlw 66
+    retlw 66
     retlw 62
     retlw 64
+    retlw 66
+    retlw 67
+    retlw 64
     retlw 62
+    retlw 65
     retlw 63
+    retlw 59
+    retlw 64
+    retlw 58
+    retlw 61
+    retlw 107
+    retlw 105
+    retlw 106
+    retlw 106
+    retlw 105
+    retlw 106
+    retlw 107
+    retlw 107
+    retlw 105
+    retlw 105
+    retlw 106
+    retlw 105
+    retlw 103
+    retlw 105
+    retlw 105
+    retlw 104
     retlw 101
-    retlw 100
-    retlw 101
-    retlw 101
+    retlw 102
     retlw 103
     retlw 104
-    retlw 103
-    retlw 104
-    retlw 100
-    retlw 100
-    retlw 100
-    retlw 100
-    retlw 99
-    retlw 101
     retlw 100
     retlw 101
-    retlw 99
-    retlw 100
-    retlw 100
     retlw 101
-    retlw 99
-    retlw 100
-    retlw 99
-    retlw 100
-    retlw 99
-    retlw 100
-    retlw 100
-    retlw 100
+    retlw 102
     retlw 97
-    retlw 99
-    retlw 99
     retlw 100
+    retlw 102
+    retlw 100
+    retlw 98
+    retlw 100
+    retlw 102
+    retlw 101
+    retlw 184
+    retlw 188
+    retlw 189
+    retlw 190
+    retlw 190
+    retlw 190
+    retlw 191
+    retlw 192
+    retlw 190
+    retlw 191
+    retlw 192
+    retlw 192
+    retlw 191
+    retlw 191
+    retlw 192
+    retlw 193
+    retlw 190
+    retlw 190
+    retlw 192
+    retlw 192
+    retlw 188
+    retlw 191
+    retlw 192
+    retlw 193
+    retlw 188
+    retlw 190
+    retlw 191
+    retlw 190
     retlw 186
     retlw 188
     retlw 188
-    retlw 189
-    retlw 188
     retlw 190
-    retlw 190
-    retlw 190
-    retlw 188
-    retlw 190
-    retlw 191
-    retlw 191
-    retlw 189
-    retlw 190
-    retlw 191
-    retlw 191
-    retlw 189
-    retlw 190
-    retlw 191
-    retlw 191
-    retlw 188
-    retlw 191
-    retlw 191
-    retlw 191
-    retlw 188
-    retlw 190
-    retlw 191
-    retlw 190
-    retlw 186
-    retlw 188
-    retlw 188
-    retlw 189
 table_idx:
     retlw 0
     retlw 1

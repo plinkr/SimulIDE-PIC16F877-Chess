@@ -39,7 +39,7 @@ If the board is mirrored, your SimulIDE is older than the fix for the ILI9341. U
   what you type while it is thinking.
 - `n` starts a new game with the same side and level. The reset button also does that on a real chip,
   but SimulIDE clears the RAM: you get White and level 10, the defaults.
-- Level 10 is the strongest, about 1800 Elo. See [Strength](#strength).
+- Level 10 is the strongest, about 1850 Elo. See [Strength](#strength).
 - The PIC plays the first moves from a small opening book, chosen at random, so games start in
   different ways.
 
@@ -73,7 +73,7 @@ Pass the compiler directory, the one that contains `bin/xc8-cc`:
 You can set `XC8_DIR` instead, or have `xc8-cc` in `PATH`. `XC8_DFP` overrides the location of the
 device pack. The result is `main.hex`.
 
-The firmware uses 98.5% of the flash and 98% of the RAM.
+The firmware uses 98.8% of the flash and 98% of the RAM.
 
 ## Tests
 
@@ -116,7 +116,7 @@ To measure whether a change makes the engine stronger, see [Measuring the streng
 | `openings.txt`, `gen_book.c` | Opening lines, and the program that turns them into `book.h` |
 
 The search is an iterative deepening alpha-beta with a null window, late move reductions, null move,
-futility pruning, killer moves and a quiescence search. It visits about 1,500 positions per second.
+futility pruning, killer moves and a quiescence search. It visits about 1,600 positions per second.
 
 Three limits of the chip shape the code:
 
@@ -141,16 +141,16 @@ gcc -O2 -o build/gen_book gen_book.c && build/gen_book < openings.txt > build/bo
 
 | Level | Approximate Elo |
 |---|---|
-| 1 | 600 |
+| 1 | below 600 |
 | 3 | 1000 |
-| 5 | 1200 |
-| 7 | 1350 |
-| 10 | 1800 |
+| 5 | 1250 |
+| 7 | 1400 |
+| 10 | 1850 |
 
 These figures are on the CCRL Blitz scale, which rates engines, and are not comparable with FIDE or
 Lichess ratings. They come from games on a PC, with the number of positions that the PIC searches in the
-time of each level, against Stockfish 19 limited with `UCI_Elo`. Level 10 scored 54% against 1700 and
-38% against 1900, in 400 games each. Expect an error of about 150 points, and more in the low levels.
+time of each level, against Stockfish 19 limited with `UCI_Elo`. Level 10 scored 61% against 1700 and
+45% against 1900, in 400 games each. Expect an error of about 150 points, and more in the low levels.
 [Measuring the strength](tests/strength.md) explains how to repeat it.
 
 ## Real hardware

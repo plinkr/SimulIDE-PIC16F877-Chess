@@ -99,6 +99,7 @@ int main(int argc, char** argv) {
                 uint8_t mode = MODES[m];
                 if (m == 0)
                     endgame = rand() & 1;
+                int no_more = 0;
                 mv_from = NONE;
                 for (;;) {
                     uint8_t f = mv_from, t = mv_to, r1, r2, f1, t1;
@@ -106,6 +107,12 @@ int main(int argc, char** argv) {
                     f1 = ram[0x1E1];
                     t1 = ram[0x1E2];
                     r1 = gen(mode);
+                    if (mode == G_CAPS && no_more && r1) {
+                        printf("FAIL: the last capture was not the last\n");
+                        show();
+                        return 1;
+                    }
+                    no_more = !(ram[0x1EC] & 0x20);
                     if (!!r1 != !!r2 || (mode == 0 && r1 != r2) ||
                         f1 != mv_from || t1 != mv_to) {
                         printf("FAIL: mode %d after %d-%d: C %d %d-%d, asm %d "

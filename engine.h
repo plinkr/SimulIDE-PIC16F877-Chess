@@ -57,7 +57,7 @@ extern __persistent uint8_t level; // 1 to LEVELS; startup does not clear it
 extern const uint8_t LEVEL_TICKS[LEVELS]; // thinking time, in units of 0.1 s
 
 // The program that uses the engine provides these two. The search calls
-// time_up() at every node and stops when it returns 1.
+// time_up() at every node, once it has a move, and stops when it returns 1.
 uint8_t time_up(void);
 uint8_t random_byte(void);
 
