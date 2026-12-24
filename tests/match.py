@@ -37,7 +37,7 @@ BENCH_NODES = 4000
 BENCH_POSITIONS = 8
 
 # The same values as in engine.h.
-BOARD_CELLS = 80
+BOARD_CELLS = 78
 PAWN, KNIGHT, BISHOP, ROOK, QUEEN = 1, 2, 4, 5, 6
 WHITE = 0x08
 OFF = 0x18

@@ -140,7 +140,7 @@ static void choose(void) {
     for (uint8_t mode = G_CAPS; mode <= G_QUIET; mode++) {
         mv_from = NONE;
         while (gen(mode))
-            if (make(1)) {
+            if (make(F_CHECK)) {
                 unmake();
                 list[n][0] = mv_from;
                 list[n++][1] = mv_to;

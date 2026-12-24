@@ -34,3 +34,4 @@
 2026-12-24  worktree, level 7, 3270 nodes vs UCI_Elo 1320: 200 games +130 =5 -65, 66.2%, Elo difference +117 [+69, +170]
 2026-12-24  worktree, level 7, 3270 nodes vs UCI_Elo 1500: 200 games +64 =4 -132, 33.0%, Elo difference -123 [-175, -76]
 2026-12-24  worktree, level 7: about 1407 Elo
+2026-12-24  worktree vs 7b2ea43, level 10, equal time: 2000 games +1058 =506 -436, 65.5%, Elo difference +112 [+99, +125]. NOT CONCLUSIVE (0 vs 0 Elo)

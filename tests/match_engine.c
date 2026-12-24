@@ -52,7 +52,7 @@ uint8_t match_legal_moves(uint8_t* moves) {
     for (uint8_t mode = G_CAPS; mode <= G_QUIET; mode++) {
         mv_from = NONE;
         while (gen(mode))
-            if (make(1)) {
+            if (make(0xFF)) {
                 unmake();
                 moves[2 * n] = mv_from;
                 moves[2 * n + 1] = mv_to;

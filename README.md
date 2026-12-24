@@ -73,7 +73,7 @@ Pass the compiler directory, the one that contains `bin/xc8-cc`:
 You can set `XC8_DIR` instead, or have `xc8-cc` in `PATH`. `XC8_DFP` overrides the location of the
 device pack. The result is `main.hex`.
 
-The firmware uses 98.8% of the flash and 98% of the RAM.
+The firmware uses 97.6% of the flash and 99% of the RAM.
 
 ## Tests
 
@@ -110,13 +110,13 @@ To measure whether a change makes the engine stronger, see [Measuring the streng
 |---|---|
 | `main.c` | Display, buttons, serial port and game loop |
 | `engine.c` | Rules, evaluation and search |
-| `gen.S` | Move generator, attack detection and piece values in assembly |
+| `gen.S` | Move generator, attack detection, piece values and moves on the board in assembly |
 | `gen_tables.py` | Source of the evaluation tables, `tables.h` and `tables.inc` |
 | `gen_pieces.py` | Source of the piece sprites and the text font, `pieces.h` |
 | `openings.txt`, `gen_book.c` | Opening lines, and the program that turns them into `book.h` |
 
 The search is an iterative deepening alpha-beta with a null window, late move reductions, null move,
-futility pruning, killer moves and a quiescence search. It visits about 1,600 positions per second.
+futility pruning, killer moves and a quiescence search. It visits about 3,200 positions per second.
 
 Three limits of the chip shape the code:
 

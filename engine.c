@@ -7,38 +7,51 @@
 #include "engine.h"
 #include "tables.h"
 
-// gen.S uses these variables at these addresses: bank 3, and common RAM for
-// 'endgame'.
+// gen.S uses these variables at these addresses. The board is in bank 2, with a
+// border that stops the sliding pieces; the rest is in bank 3 and common RAM.
 #ifdef __XC8
 #define AT(address) __at(address)
 #else
 #define AT(address)
 #endif
-uint8_t bd[BOARD_CELLS] AT(0x190);
-uint8_t side AT(0x1E0);
-uint8_t mv_from AT(0x1E1);
-uint8_t mv_to AT(0x1E2);
+uint8_t bd[SQ_END] AT(0x117);
+uint8_t side AT(0x1D8);
+uint8_t mv_from AT(0x1D9);
+uint8_t mv_to AT(0x1DA);
 // Bits 0-3: castling rights; bits 4-7: en passant file + 1.
-uint8_t ec AT(0x1E3);
-uint8_t king_w AT(0x1E4);
-uint8_t king_b AT(0x1E5);
+uint8_t ec AT(0x1DB);
+uint8_t king_w AT(0x1DC);
+uint8_t king_b AT(0x1DD);
+// For the side to move, in units of 5 centipawns.
+static int16_t score AT(0x7A);
+static int16_t alpha AT(0x78);
+static uint8_t ply AT(0x7C);
 uint8_t endgame AT(0x7D);
-static int16_t score; // for the side to move, in units of 5 centipawns
 
 #define CR_WK 1
 #define CR_WQ 2
 #define CR_BK 4
 #define CR_BQ 8
 
-static uint8_t st_from[MAXPLY], st_to[MAXPLY], st_captured[MAXPLY],
-    st_ec[MAXPLY];
-static uint8_t st_node[MAXPLY], st_move_count[MAXPLY];
-static int16_t st_score[MAXPLY], st_alpha[MAXPLY];
+static uint8_t st_from[MAXPLY] AT(0x190);
+static uint8_t st_to[MAXPLY] AT(0x19C);
+static uint8_t st_captured[MAXPLY] AT(0x1A8);
+static uint8_t st_ec[MAXPLY] AT(0x1B4);
+static int16_t st_score[MAXPLY] AT(0x1C0);
+// The deepest ply does not push these.
+static uint8_t st_node[MAXPLY - 1];
+// Entry ply + 1 is the alpha of ply. Entry 0 gives the beta of the root.
+static int16_t st_alpha[MAXPLY];
+// The PIC keeps this one in the border of the board, below the last row. The
+// values have no color bits and are never 0, as gen.S needs.
+static uint8_t st_move_count[MAXPLY - 1] AT(0x117 + SQ_END);
 
 // Killer moves. At the root, the best move of the previous iteration.
 static uint8_t killer_from[MAXPLY], killer_to[MAXPLY];
 
-// st_captured holds the captured piece in bits 0-4 and these flags.
+// st_captured holds the captured piece in bits 0-4 and these flags. A piece
+// with both colors means castling, en passant or a null move.
+#define SPECIAL COLORS
 #define F_PROMOTION 0x20
 #define F_NULL_WINDOW 0x40
 #define F_REDUCED 0x80
@@ -59,8 +72,6 @@ static uint8_t killer_from[MAXPLY], killer_to[MAXPLY];
 #define PH_MASK 0x70
 #define F_CHECK 0x80
 
-static uint8_t ply;
-
 #define U(x) ((uint8_t)(x))
 #ifndef __XC8
 static const uint8_t DIRS[16] = {
@@ -71,7 +82,6 @@ static const uint8_t DIRS[16] = {
 static const uint8_t DIR_FIRST[7] = {0, 0, 0, 8, 8, 12, 8};
 static const uint8_t DIR_LAST[7] = {0, 0, 8, 16, 12, 16, 16};
 #endif
-static const uint8_t PIECE_VALUE[7] = {0, 20, 64, 0, 66, 100, 190};
 
 // Modes of gen(). Their bits mean 0 = quiet, 1 = match, 2 = better, 3 = worse;
 // gen.S relies on them.
@@ -80,34 +90,41 @@ static const uint8_t PIECE_VALUE[7] = {0, 20, 64, 0, 66, 100, 190};
 //   G_MATCH   whether mv_from-mv_to exists, ignoring checks
 //   G_BETTER  next quiet move that raises the value of the piece's square
 //   G_WORSE   next quiet move that does not raise it
+//   G_GOOD    like G_CAPS, without the captures that lose material. The type of
+//             a victim can be added: it and the less valuable ones are skipped
 #define G_CAPS 0
 #define G_QUIET 1
 #define G_MATCH 2
 #define G_BETTER 5
 #define G_WORSE 9
+#define G_GOOD 0x10
 
 #define IS_LAST_RANK(sq) ((sq) < 8 || (sq) >= 70)
 
 #ifdef __XC8
-// The generator, attacked() and value() took most of the time when compiled
-// from C, so the PIC uses the versions in gen.S. The C versions below run the
-// engine on a PC; tests/gendiff.c checks that both do the same.
-uint8_t asm_sq AT(0x1E6);
-uint8_t asm_by AT(0x1E7);
-uint8_t asm_work[8] AT(0x1E8);
+// These functions took most of the time when compiled from C, so the PIC uses
+// the versions in gen.S. The C versions below run the engine on a PC;
+// tests/gendiff.c checks that both do the same.
+uint8_t asm_sq AT(0x1DE);
+uint8_t asm_by AT(0x1DF);
+uint8_t asm_work[13] AT(0x1E0);
 extern uint8_t gen(uint8_t mode);
-extern uint8_t attacked_asm(void);
+extern uint8_t make(uint8_t flags);
+extern void unmake(void);
+extern uint8_t checked(void);
+extern void hash_board(void);
+extern void init_border(void);
+// The cells above the board that are not registers, and the one that ends the
+// scan of the board: see init_border() in gen.S.
+uint8_t border_top[7] AT(0x110);
+uint8_t border_end AT(0x70);
+#define board_hash (*(uint16_t*)asm_work)
 extern uint8_t value_asm(uint8_t pc);
 // The flag of the same name in gen.S.
 #define MORE_CAPTURES (asm_work[4] & 0x20)
 static uint8_t value(uint8_t pc, uint8_t sq) {
     asm_sq = sq;
     return value_asm(pc);
-}
-static uint8_t attacked(uint8_t sq, uint8_t by) {
-    asm_sq = sq;
-    asm_by = by;
-    return attacked_asm();
 }
 #else
 static uint8_t value(uint8_t pc, uint8_t sq) {
@@ -159,10 +176,18 @@ static uint8_t attacked(uint8_t sq, uint8_t by) {
     return 0;
 }
 
-static uint8_t g_mode, g_last_from, g_last_to, g_last_key, g_best_key, g_passed,
-    g_from, g_captures;
+static uint8_t g_mode, g_last_from, g_last_to, g_last_key, g_min_key,
+    g_best_key, g_passed, g_from, g_captures;
 
 #define MORE_CAPTURES (g_captures > 1)
+
+// Whether a piece takes a cheaper, defended one. Types are in order of value,
+// but a bishop for a knight is an even trade.
+static uint8_t loses(uint8_t to, uint8_t key) {
+    uint8_t t = bd[g_from] & 7;
+    return t > key && t != KING && !(t == BISHOP && key == KNIGHT) &&
+           attacked(to, side ^ COLORS);
+}
 
 // Captures are ordered by victim ('key') and then by the order of the scan.
 // Keeps the first one that comes after the last capture returned.
@@ -174,12 +199,16 @@ static void offer(uint8_t to, uint8_t key) {
             g_passed = 1;
         return;
     }
-    g_captures++;
+    if (key <= g_min_key)
+        return;
     if (key > g_best_key) {
+        if ((g_mode & G_GOOD) && loses(to, key))
+            return;
         g_best_key = key;
         mv_from = g_from;
         mv_to = to;
     }
+    g_captures++;
 }
 
 static uint8_t wanted(uint8_t to) {
@@ -196,12 +225,18 @@ static uint8_t wanted(uint8_t to) {
 // make() rejects those.
 static uint8_t gen(uint8_t mode) {
     uint8_t sq, to, t, q, d, last, step;
-    uint8_t mine = side;
+    uint8_t mine = side, opp = side ^ COLORS;
 
-    g_mode = mode;
+    g_min_key = 0;
+    if (mode & G_GOOD) {
+        g_min_key = mode & 7;
+        mode = G_CAPS;
+        g_mode = G_GOOD;
+    } else
+        g_mode = mode;
     g_last_from = mv_from;
     g_last_to = mv_to;
-    g_best_key = 0;
+    g_best_key = g_min_key;
     g_last_key = 7;
     g_passed = 0;
     g_captures = 0;
@@ -225,8 +260,6 @@ static uint8_t gen(uint8_t mode) {
         if (!(q & mine))
             continue;
         t = q & 7;
-        if (!t)
-            continue; // OFF
         g_from = sq;
 
         if (t == PAWN) {
@@ -277,7 +310,7 @@ static uint8_t gen(uint8_t mode) {
                 if (to >= SQ_END)
                     continue;
                 q = bd[to];
-                if (q & mine)
+                if (q && !(q & opp))
                     continue;
                 if (!q) { // en passant
                     q = ec >> 4;
@@ -307,7 +340,7 @@ static uint8_t gen(uint8_t mode) {
                 if (to >= SQ_END)
                     break;
                 q = bd[to];
-                if (q & mine)
+                if (q && !(q & opp))
                     break;
                 if (mode == G_CAPS) {
                     if (q)
@@ -331,7 +364,6 @@ static uint8_t gen(uint8_t mode) {
         // make() checks that the destination is not attacked.
         if (t == KING && mode != G_CAPS) {
             uint8_t r = (mine == WHITE) ? ec : ec >> 2;
-            uint8_t opp = mine ^ OFF;
             if ((r & 1) && !bd[sq + 1] && !bd[sq + 2] && !attacked(sq, opp) &&
                 !attacked(sq + 1, opp)) {
                 to = sq + 2;
@@ -367,9 +399,10 @@ static uint8_t gen(uint8_t mode) {
         if (mode == G_MATCH)
             return 0;
     }
+    if (g_best_key == g_min_key)
+        return 0;
     return g_best_key;
 }
-#endif
 
 static void lose_castling(uint8_t sq) {
     switch (sq) {
@@ -389,7 +422,8 @@ static void lose_castling(uint8_t sq) {
 }
 
 static void move_piece(uint8_t from, uint8_t to) {
-    uint8_t pc = bd[from];
+    // The analyzer does not know that a king only castles from its own square.
+    uint8_t pc = bd[from]; // NOLINT(clang-analyzer-security.ArrayBound)
     bd[from] = 0;
     bd[to] = pc;
     score -= value(pc, from);
@@ -398,13 +432,45 @@ static void move_piece(uint8_t from, uint8_t to) {
 
 static void unmake(void);
 
-// Plays mv_from-mv_to and passes the turn. If it leaves the king in check,
-// undoes it and returns 0.
-static uint8_t make(uint8_t in_check) {
+// Whether the side to move is in check. After a move, the PIC only looks at the
+// lines that it opened, so a null move must be marked as SPECIAL.
+static uint8_t checked(void) {
+    return attacked((side == WHITE) ? king_w : king_b, side ^ COLORS);
+}
+
+// Whether the node after mv_from-mv_to is a leaf whose score does not raise
+// alpha. Rare moves can answer no.
+static uint8_t useless(uint8_t flags) {
+    uint8_t pc = bd[mv_from], cap = bd[mv_to];
+    int16_t v = score - value(pc, mv_from) + value(pc, mv_to);
+
+    if (cap)
+        v += value(cap, mv_to);
+    if ((flags & (F_CHECK | DEPTH_MASK)) > 1 || v > alpha || ply == 0 ||
+        ply == MAXPLY - 1 || (pc & 7) == KING)
+        return 0;
+    return (pc & 7) != PAWN ||
+           (!IS_LAST_RANK(mv_to) && (cap || !((mv_from ^ mv_to) & 1)));
+}
+
+// Plays mv_from-mv_to and passes the turn. 'flags' is the value of 'node', or 1
+// if the next node is a leaf; only F_CHECK and the depth matter. Returns 1, or
+// one of these if it does not play the move:
+//   0  the move leaves the king in check
+//   2  the next node is a leaf that does not raise alpha, so there is no need
+static uint8_t make(uint8_t flags) {
     // The move comes from the generator, so both squares are on the board.
     // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
     uint8_t pc = bd[mv_from], cap = bd[mv_to], k, full_test = 0;
 
+    if (useless(flags)) {
+        bd[mv_from] = 0;
+        bd[mv_to] = pc;
+        k = checked() ? 0 : 2;
+        bd[mv_from] = pc;
+        bd[mv_to] = cap;
+        return k;
+    }
     st_from[ply] = mv_from;
     st_to[ply] = mv_to;
     st_ec[ply] = ec;
@@ -435,6 +501,7 @@ static uint8_t make(uint8_t in_check) {
             k = (side == WHITE) ? mv_to + 10 : mv_to - 10;
             score += value(bd[k], k);
             bd[k] = 0;
+            st_captured[ply] = SPECIAL;
             full_test = 1;
         }
     } else if ((pc & 7) == KING) {
@@ -446,20 +513,23 @@ static uint8_t make(uint8_t in_check) {
             ec &= U(~(CR_BK | CR_BQ));
         }
         k = mv_to - mv_from;
-        if (k == 2)
-            move_piece(mv_to + 1, mv_to - 1);
-        else if (k == U(-2))
-            move_piece(mv_to - 2, mv_to + 1);
+        if (k == 2 || k == U(-2)) {
+            st_captured[ply] = SPECIAL;
+            if (k == 2)
+                move_piece(mv_to + 1, mv_to - 1);
+            else
+                move_piece(mv_to - 2, mv_to + 1);
+        }
         full_test = 1;
     }
 
     k = (side == WHITE) ? king_w : king_b;
-    side ^= OFF;
+    side ^= COLORS;
     score = -score;
 
     // Without a previous check, only a piece that leaves a line to its king can
     // expose it.
-    if (!in_check && !full_test) {
+    if (!(flags & F_CHECK) && !full_test) {
         pc = (mv_from > k) ? mv_from - k : k - mv_from;
         if (!ALIGNED[pc])
             return 1;
@@ -479,19 +549,19 @@ static void unmake(void) {
     cf = st_captured[ply];
     ec = st_ec[ply];
     score = st_score[ply];
-    side ^= OFF;
+    side ^= COLORS;
 
     pc = bd[mv_to];
     if (cf & F_PROMOTION)
         pc -= QUEEN - PAWN;
     bd[mv_from] = pc;
     cf &= 0x1F;
-    bd[mv_to] = cf;
+    bd[mv_to] = (cf == SPECIAL) ? 0 : cf;
 
     k = mv_to - mv_from;
     if ((pc & 7) == PAWN) {
         // En passant ends on rank 3 or 6, so the captured pawn is on the board.
-        if (!cf && k != 10 && k != 20 && k != U(-10) && k != U(-20)) {
+        if (cf == SPECIAL) {
             if (side == WHITE)
                 // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
                 bd[mv_to + 10] = BLACK | PAWN;
@@ -513,14 +583,10 @@ static void unmake(void) {
     }
 }
 
-// Fingerprints of the last positions of the game. Without them the engine
-// repeats moves in won positions. The search only looks at them after a root
-// move, because fingerprint() is slow.
-#define HISTORY 8
-static uint16_t hist[HISTORY];
-static uint8_t hist_pos;
+static uint16_t board_hash;
 
-static uint16_t fingerprint(void) {
+// Leaves in board_hash a hash of the position.
+static void hash_board(void) {
     uint16_t h = side;
     uint8_t sq, pc;
     for (sq = 0; sq != SQ_END; sq++) {
@@ -532,113 +598,151 @@ static uint16_t fingerprint(void) {
             h <<= 1;
         h ^= pc;
     }
-    return h;
+    board_hash = h;
 }
+#endif
+
+// Fingerprints of the last positions of the game. Without them the engine
+// repeats moves in won positions. The search only looks at them after a root
+// move, because hash_board() is slow.
+#define HISTORY 8
+static uint16_t hist[HISTORY];
+static uint8_t hist_pos;
 
 static uint8_t repeated(void) {
-    uint16_t h = fingerprint();
     uint8_t i;
+    hash_board();
     for (i = 0; i != HISTORY; i++)
-        if (hist[i] == h)
+        if (hist[i] == board_hash)
             return 1;
     return 0;
 }
 
-static int16_t alpha, beta;
+static int16_t beta;
 static uint8_t node, move_count;
 static uint8_t best_from, best_to, noise, jitter;
 #if !defined(__XC8) || defined(STATS)
 uint32_t nodes;
 uint8_t last_depth;
+#define COUNT_NODE() nodes++
+#else
+#define COUNT_NODE()
 #endif
 
-static uint8_t in_check_now(void) {
-    return attacked((side == WHITE) ? king_w : king_b, side ^ OFF);
-}
+// The first move of a node adds 1. More than 3 moves are not told apart.
+#define NO_MOVES 0x20
 
 // Margins in units of 5 centipawns.
 #define REVERSE_FUTILITY_1 24
 #define REVERSE_FUTILITY_2 48
 #define FUTILITY 30
 #define DELTA 30
-#define EVEN_TRADE 4 // a bishop for a knight is not a losing capture
+
+// The most valuable type of victim that cannot raise the score of a quiescence
+// node to alpha, or 0. There, alpha is never below the score.
+static uint8_t hopeless_victim(void) {
+    uint16_t gap = (uint16_t)(alpha - score);
+    if (gap < DELTA + 20)
+        return 0;
+    if (gap < DELTA + 64)
+        return PAWN;
+    if (gap < DELTA + 66)
+        return KNIGHT;
+    if (gap < DELTA + 100)
+        return BISHOP;
+    if (gap < DELTA + 190)
+        return ROOK;
+    return QUEEN;
+}
+
+static void undo_null(void) {
+    ec = st_ec[ply];
+    score = st_score[ply];
+    side ^= COLORS;
+}
 
 // One iteration of the alpha-beta search. Returns 1 if the time ran out; the
 // best move found so far is still valid, because every iteration starts with
 // the best move of the previous one.
 static uint8_t search(uint8_t depth) {
     int16_t v;
-    uint8_t depth_left, ph, stop = 0;
+    uint8_t depth_left, ph;
 
     ply = 0;
     node = depth;
+    st_alpha[0] = -INF;
     alpha = -INF;
     beta = INF;
-
-enter:
-#if !defined(__XC8) || defined(STATS)
-    nodes++;
-#endif
+    COUNT_NODE();
     // A tactical position can take all the time of a low level in the first
     // move, and think() must return one.
-    if (!stop && best_from != NONE && time_up())
-        stop = 1;
-    if (stop) {
-        v = 0;
-        goto leave;
-    }
-    if (ply == 1 && repeated()) {
-        v = 0;
-        goto leave;
-    }
+    if (time_up() && best_from != NONE)
+        return 1;
 
-    move_count = 0;
+enter: // a node with some depth left
+    move_count = NO_MOVES;
     mv_from = NONE;
-    if (node == 0) { // quiescence
-        if (score >= beta || ply == MAXPLY - 1) {
-            v = score;
-            goto leave;
-        }
-        if (score > alpha)
-            alpha = score;
-        node = PH_CAPS;
+    ph = checked();
+    if (ply == 0) {
+        node |= PH_FIRST;
     } else {
-        ph = in_check_now();
-        if (ply == 0) {
-            node |= PH_FIRST;
+        if (ph) {
+            if (ply < MAXPLY - 4)
+                node++;
         } else {
-            if (ph) {
-                if (ply < MAXPLY - 4)
-                    node++;
-            } else {
-                if (node <= 2 &&
-                    score - (int16_t)(node == 1 ? REVERSE_FUTILITY_1
-                                                : REVERSE_FUTILITY_2) >=
-                        beta) {
+            if (node <= 2) {
+                if (score -
+                        (node == 1 ? REVERSE_FUTILITY_1 : REVERSE_FUTILITY_2) >=
+                    beta) {
                     v = beta;
                     goto leave;
                 }
-                if (node >= 3 && !endgame && score >= beta &&
-                    (st_node[ply - 1] & PH_MASK) != PH_NULL) {
-                    st_ec[ply] = ec; // null move
-                    st_score[ply] = score;
-                    ec &= 0x0F;
-                    side ^= OFF;
-                    score = -score;
-                    depth_left = node - 3;
-                    node |= PH_NULL;
-                    goto descend;
-                }
+            } else if (!endgame && score >= beta &&
+                       (st_node[ply - 1] & PH_MASK) != PH_NULL) {
+                st_captured[ply] = SPECIAL; // null move
+                st_ec[ply] = ec;
+                st_score[ply] = score;
+                ec &= 0x0F;
+                side ^= COLORS;
+                score = -score;
+                depth_left = node - 3;
+                node |= PH_NULL;
+                goto descend;
             }
-            node |= PH_CAPS;
         }
-        if (ph)
-            node |= F_CHECK;
+        node |= PH_CAPS;
     }
+    if (ph)
+        node |= F_CHECK;
 
 next:
-    ph = node & PH_MASK;
     depth_left = node & DEPTH_MASK;
+    if (!depth_left) {
+        if (node & PH_NO_CAPS) {
+            v = alpha;
+            goto leave;
+        }
+    quiescence:
+        if (!gen(G_GOOD | hopeless_victim())) {
+            v = alpha;
+            goto leave;
+        }
+        if (!MORE_CAPTURES)
+            node += PH_NO_CAPS - PH_CAPS;
+        // make() is much faster if it knows that there is no check.
+        if (move_count == NO_MOVES && checked())
+            node |= F_CHECK;
+        ph = make(node);
+        if (!ph)
+            goto next;
+        move_count = NO_MOVES + 1;
+        if (ph == 1)
+            goto descend;
+        goto count_leaf;
+    }
+    if (node & PH_QUIET) // or PH_LATE
+        goto quiet_again;
+    ph = node & PH_MASK;
     if (ph == PH_FIRST) {
         node |= PH_CAPS;
         mv_from = killer_from[0];
@@ -651,70 +755,52 @@ next:
         goto next;
     }
     if (ph == PH_CAPS) {
-        if (move_count == 1 && ply == 0 && mv_from == killer_from[0] &&
-            mv_to == killer_to[0])
+        if (ply == 0 && move_count == NO_MOVES + 1 &&
+            mv_from == killer_from[0] && mv_to == killer_to[0])
             mv_from = NONE;
     caps_again:
         if (gen(G_CAPS)) {
             // Saves a scan of the board that would find nothing.
             if (!MORE_CAPTURES)
                 node += PH_NO_CAPS - PH_CAPS;
-            if (ply == 0) {
-                if (mv_from == killer_from[0] && mv_to == killer_to[0])
-                    goto skip_capture;
-            } else if (depth_left == 0) {
-                ph = bd[mv_to] & 7;
-                if (!ph)
-                    ph = PAWN;
-                if ((bd[mv_from] & 7) == PAWN && IS_LAST_RANK(mv_to))
-                    ph = QUEEN;
-                // The victims that remain are worth the same or less, so none
-                // can reach alpha.
-                if (score + PIECE_VALUE[ph] + DELTA <= alpha)
-                    goto done;
-                // Skip a piece that takes a cheaper, defended one.
-                if (PIECE_VALUE[bd[mv_from] & 7] >
-                        PIECE_VALUE[ph] + EVEN_TRADE &&
-                    attacked(mv_to, side ^ OFF))
-                    goto skip_capture;
-            }
-            goto play;
-        skip_capture:
-            if ((node & PH_MASK) == PH_CAPS)
+            if (ply || mv_from != killer_from[0] || mv_to != killer_to[0])
+                goto play;
+            if (!(node & PH_NO_CAPS))
                 goto caps_again;
         }
         ph = PH_NO_CAPS;
     }
     if (ph == PH_NO_CAPS) {
-        if (depth_left == 0)
-            goto done;
         node = (node & U(~PH_MASK)) | PH_KILLER;
-        if (depth_left == 1 && !(node & F_CHECK) && ply &&
-            score + FUTILITY <= alpha) {
-            if (!move_count)
-                move_count = 1; // skipped moves are not a stalemate
-            goto done;
-        }
-        if (ply && killer_from[ply] != NONE) {
+        if (ply) {
+            if (depth_left == 1 && !(node & F_CHECK) &&
+                score + FUTILITY <= alpha) {
+                if (move_count == NO_MOVES)
+                    move_count++; // skipped moves are not a stalemate
+                goto done;
+            }
             mv_from = killer_from[ply];
-            mv_to = killer_to[ply];
-            if ((bd[mv_from] & side) && !bd[mv_to] && gen(G_MATCH))
-                goto play;
+            if (mv_from != NONE) {
+                mv_to = killer_to[ply];
+                if ((bd[mv_from] & side) && !bd[mv_to] && gen(G_MATCH))
+                    goto play;
+            }
         }
-        goto next;
     }
-    if (ph == PH_KILLER) {
-        node = (node & U(~PH_MASK)) | PH_QUIET;
-        mv_from = NONE;
-    }
+    node = (node & U(~PH_MASK)) | PH_QUIET;
+    mv_from = NONE;
 quiet_again:
-    if (!gen((node & PH_MASK) == PH_QUIET ? G_BETTER : G_WORSE)) {
-        if ((node & PH_MASK) == PH_LATE)
+    ph = G_BETTER;
+    if (node & (PH_LATE & ~PH_QUIET))
+        ph = G_WORSE;
+    if (!gen(ph)) {
+        if (ph == G_WORSE)
             goto done;
         // Skipping these at depth 1 wins more games than searching them.
-        if (depth_left == 1 && move_count && ply && !(node & F_CHECK))
+        if (depth_left == 1 && move_count != NO_MOVES && ply &&
+            !(node & F_CHECK))
             goto done;
-        node = (node & U(~PH_MASK)) | PH_LATE;
+        node |= PH_LATE;
         mv_from = NONE;
         goto quiet_again;
     }
@@ -722,12 +808,23 @@ quiet_again:
         goto quiet_again;
 
 play:
-    if (!make(depth_left == 0 || (node & F_CHECK)))
+    ph = node;
+    // The next node will be a leaf: see F_REDUCED.
+    if (depth_left == 2 && (node & PH_QUIET) && move_count >= NO_MOVES + 2 &&
+        !(node & F_CHECK))
+        ph = 1;
+    ph = make(ph);
+    if (!ph)
         goto next;
-    move_count++;
-    ph = node & PH_MASK;
-    if (depth_left)
-        depth_left--;
+    if (move_count != NO_MOVES + 3)
+        move_count++;
+    if (ph != 1) {
+    count_leaf:
+        COUNT_NODE();
+        if (time_up() && best_from != NONE)
+            goto pop_all;
+        goto next;
+    }
     // Weak levels see each root move as up to 'noise' better. Lowering alpha
     // before the search is needed because a move that fails low returns a
     // bound, not its score.
@@ -735,87 +832,131 @@ play:
         jitter = random_byte() & noise;
         alpha -= jitter;
     }
-    if (move_count != 1 && (node & DEPTH_MASK) > 1) {
+    depth_left--;
+    if (depth_left && move_count != NO_MOVES + 1) {
         st_captured[ply] |= F_NULL_WINDOW;
-        if (ph >= PH_QUIET && move_count >= 3 && !(node & F_CHECK)) {
+        if (move_count == NO_MOVES + 3 && (node & PH_QUIET) &&
+            !(node & F_CHECK)) {
             st_captured[ply] |= F_REDUCED;
             depth_left--;
         }
-        v = -(alpha + 1);
-    } else {
-        v = -beta;
+        v = ~alpha; // -(alpha + 1)
+        goto push;
     }
-    goto push;
 
 descend:
-    v = -beta;
-push:
-    st_alpha[ply] = alpha;
+    v = beta;
+    v = -v;
+push: // searches the position on the board from v to -alpha
+    if (ply == MAXPLY - 1) {
+        v = -score;
+        goto back;
+    }
+    COUNT_NODE();
+    if (time_up() && best_from != NONE) {
+        // Goes back to the root position.
+        for (;;) {
+            if ((node & PH_MASK) == PH_NULL)
+                undo_null();
+            else
+                unmake();
+        pop_all:
+            if (ply == 0)
+                return 1;
+            ply--;
+            node = st_node[ply];
+        }
+    }
+    if (ply == 0 && repeated()) {
+        v = 0;
+        goto back;
+    }
+    if (!depth_left) {
+        // Most nodes end here: the static score is enough. It is far from the
+        // limits of an int16_t, so the sum does not overflow.
+        if (score + alpha >= 0)
+            goto fail_low;
+        if (ply == MAXPLY - 2) {
+            v = -score;
+            goto back;
+        }
+    }
     st_node[ply] = node;
     st_move_count[ply] = move_count;
-    beta = -alpha;
+    ply++;
+    st_alpha[ply] = alpha;
+    beta = alpha;
+    beta = -beta; // in two steps, XC8 does not use a temporary
     alpha = v;
     node = depth_left;
-    ply++;
-    if (ply < MAXPLY)
+    if (depth_left)
         goto enter;
-    v = score;
-    goto leave;
+    if (score > alpha)
+        alpha = score;
+    node = PH_CAPS;
+    move_count = NO_MOVES;
+    mv_from = NONE;
+    goto quiescence;
 
 done:
-    if (!move_count && (node & DEPTH_MASK))
-        v = (node & F_CHECK) ? -MATE + ply : 0;
-    else
+    if (move_count != NO_MOVES)
         v = alpha;
+    else
+        v = (node & F_CHECK) ? -MATE + ply : 0;
 
 leave: // v is the score for the side to move at this node
     if (ply == 0)
-        return stop;
+        return 0;
+    alpha = st_alpha[ply];
     ply--;
     v = -v;
-    alpha = st_alpha[ply];
+    beta = st_alpha[ply];
+    beta = -beta;
     node = st_node[ply];
     move_count = st_move_count[ply];
-    beta = ply ? -st_alpha[ply - 1] : INF;
 
+back: // v is the score of the last move
+    if (v <= alpha) {
+    fail_low:
+        if ((node & PH_MASK) == PH_NULL) {
+            undo_null();
+            goto after_null;
+        }
+        unmake();
+        if (ply == 0)
+            alpha += jitter;
+        goto next;
+    }
     if ((node & PH_MASK) == PH_NULL) {
-        ec = st_ec[ply];
-        score = st_score[ply];
-        side ^= OFF;
-        if (stop)
-            goto leave;
+        undo_null();
         if (v >= beta) {
             v = beta;
             goto leave;
         }
+    after_null:
         node = (node & U(~PH_MASK)) | PH_CAPS;
         mv_from = NONE;
         goto next;
     }
     ph = st_captured[ply];
-    if (!stop && (ph & F_NULL_WINDOW) && v > alpha &&
-        ((ph & F_REDUCED) || v < beta)) {
+    if ((ph & F_NULL_WINDOW) && ((ph & F_REDUCED) || v < beta)) {
         st_captured[ply] = ph & U(~(F_NULL_WINDOW | F_REDUCED));
         depth_left = (node & DEPTH_MASK) - 1;
         goto descend;
     }
     unmake();
-    if (stop)
+    alpha = v;
+    if (ply == 0) {
+        best_from = mv_from;
+        best_to = mv_to;
+    }
+    if (alpha >= beta) {
+        if ((node & PH_MASK) >= PH_KILLER) {
+            killer_from[ply] = mv_from;
+            killer_to[ply] = mv_to;
+        }
+        v = beta;
         goto leave;
-    if (v > alpha) {
-        alpha = v;
-        if (ply == 0) {
-            best_from = mv_from;
-            best_to = mv_to;
-        }
-        if (alpha >= beta) {
-            if ((node & PH_MASK) >= PH_KILLER) {
-                killer_from[ply] = mv_from;
-                killer_to[ply] = mv_to;
-            }
-            v = beta;
-            goto leave;
-        }
     }
     if (ply == 0)
         alpha += jitter;
@@ -864,12 +1005,15 @@ static const uint8_t BACK_RANK[8] = {
 
 void game_init(void) {
     uint8_t i;
-    for (i = 0; i != BOARD_CELLS; i++)
+    for (i = 0; i != SQ_END; i++)
         bd[i] = 0;
-    for (i = 8; i < BOARD_CELLS; i += 10) {
+    for (i = 8; i < SQ_END; i += 10) {
         bd[i] = OFF;
         bd[i + 1] = OFF;
     }
+#ifdef __XC8
+    init_border();
+#endif
     for (i = 0; i != 8; i++) {
         bd[i] = BLACK | BACK_RANK[i];
         bd[SQ(1, 0) + i] = BLACK | PAWN;
@@ -953,22 +1097,24 @@ uint8_t try_move(void) {
         return 0;
     next = book_follow();
     ply = 0;
-    if (!make(1))
+    if (!make(F_CHECK))
         return 0;
     book_pos = next;
-    hist[hist_pos] = fingerprint();
+    hash_board();
+    hist[hist_pos] = board_hash;
     hist_pos = (hist_pos + 1) & (HISTORY - 1);
     return 1;
 }
 
 uint8_t game_state(void) {
-    uint8_t mode, chk = in_check_now();
+    uint8_t mode, chk;
 
     ply = 0;
+    chk = checked();
     for (mode = G_CAPS; mode <= G_QUIET; mode++) {
         mv_from = NONE;
         while (gen(mode)) {
-            if (make(1)) {
+            if (make(F_CHECK)) {
                 unmake();
                 return chk ? ST_CHECK : ST_PLAY;
             }

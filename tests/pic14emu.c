@@ -23,9 +23,13 @@ static int depth, maxdepth;
 
 static int ea(int f) {
     int a;
-    if ((f & 0x7F) == 0)
+    if ((f & 0x7F) == 0) {
         a = ram[4] | (ST & 0x80 ? 0x100 : 0);
-    else
+        // On the chip, this is a mirror of the common RAM. In SimulIDE it is
+        // other memory, and the firmware must work there too.
+        if (a >= 0x80 && (a & 0x7F) >= 0x70)
+            return a;
+    } else
         a = (f & 0x7F) | (ST & 0x60) << 2;
     if ((a & 0x7F) >= 0x70)
         return a & 0x7F; // common RAM

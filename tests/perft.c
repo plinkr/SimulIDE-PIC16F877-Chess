@@ -13,7 +13,7 @@ uint8_t time_up(void) { return nodes > node_limit; }
 static void load_fen(const char* f) {
     const char* names = " PNKBRQ";
     uint8_t sq = 0, i;
-    for (i = 0; i != BOARD_CELLS; i++)
+    for (i = 0; i != SQ_END; i++)
         bd[i] = (i % 10 >= 8) ? OFF : 0;
     for (; *f != ' '; f++) {
         if (*f == '/')
@@ -50,7 +50,7 @@ static void fail(const char* m) {
 static uint64_t perft(int depth) {
     uint64_t n = 0;
     int16_t s = score;
-    uint8_t copy[BOARD_CELLS], e = ec, mode, f, t, chk = in_check_now();
+    uint8_t copy[SQ_END], e = ec, mode, f, t, chk = checked();
     memcpy(copy, bd, sizeof bd);
     for (mode = G_CAPS; mode <= G_QUIET; mode++) {
         mv_from = NONE;
@@ -59,7 +59,7 @@ static uint64_t perft(int depth) {
             t = mv_to;
             if (!gen(G_MATCH) || mv_from != f || mv_to != t)
                 fail("G_MATCH rejects a generated move");
-            if (!make(chk))
+            if (!make(chk ? F_CHECK : DEPTH_MASK))
                 continue;
             ply++;
             int16_t full = 0;
@@ -82,7 +82,7 @@ static uint64_t perft(int depth) {
 static int check_book(uint8_t entry) {
     int n = 0;
     for (;;) {
-        uint8_t copy[BOARD_CELLS], old_side = side, old_ec = ec;
+        uint8_t copy[SQ_END], old_side = side, old_ec = ec;
         memcpy(copy, bd, sizeof bd);
         book_pos = entry;
         book_move(entry);

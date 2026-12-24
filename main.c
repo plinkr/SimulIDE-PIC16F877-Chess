@@ -567,7 +567,7 @@ void main(void) {
                 if (i == K_SWAP) {
                     // The engine waits for K_START, so the player can swap back
                     // or change the level.
-                    human ^= OFF;
+                    human ^= COLORS;
                     paused = (side != human);
                     selected = NONE;
                     cursor = ROTATED(cursor);

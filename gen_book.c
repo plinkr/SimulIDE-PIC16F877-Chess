@@ -58,7 +58,7 @@ static uint8_t find_move(const char* san) {
             if (mv_to == target && (bd[f] & 7) == type &&
                 (!hint || hint == 'a' + f % 10 || hint == '8' - f / 10)) {
                 ply = 0;
-                if (make(1)) {
+                if (make(F_CHECK)) {
                     unmake();
                     if (found != NONE)
                         fail(san, "ambiguous move");

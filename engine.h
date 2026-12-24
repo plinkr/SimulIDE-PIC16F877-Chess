@@ -6,15 +6,14 @@
 #endif
 
 // The board has 8 rows of 10 columns, so that a8 = 0 and h1 = 77. Columns 8 and
-// 9 hold OFF, so one read detects a move that leaves the board sideways.
-#define BOARD_CELLS 80
+// 9 are not squares. They hold OFF, or any other value without a color that is
+// not 0, so one read detects a move that leaves the board sideways.
 #define SQ_END 78
 #define SQ(row, col) ((uint8_t)((row) * 10 + (col)))
 #define NONE 0xFF
 
 // A piece is type | color. Sliding pieces have bit 2 set, and types are in
-// capture order: a higher type is a more valuable victim. OFF has both colors,
-// so both sides see it as their own piece.
+// capture order: a higher type is a more valuable victim.
 #define PAWN 1
 #define KNIGHT 2
 #define KING 3
@@ -23,13 +22,14 @@
 #define QUEEN 6
 #define WHITE 0x08
 #define BLACK 0x10
-#define OFF 0x18
+#define COLORS 0x18
+#define OFF 0x20
 
 #define MAXPLY 12
 #define INF 30000
 #define MATE 29000
 
-extern uint8_t bd[BOARD_CELLS];
+extern uint8_t bd[SQ_END];
 extern uint8_t side; // the side to move, WHITE or BLACK
 // The move that the functions below take or return.
 extern uint8_t mv_from, mv_to;
