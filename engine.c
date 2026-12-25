@@ -635,7 +635,8 @@ uint8_t last_depth;
 // Margins in units of 5 centipawns.
 #define REVERSE_FUTILITY_1 24
 #define REVERSE_FUTILITY_2 48
-#define FUTILITY 30
+#define FUTILITY_1 30
+#define FUTILITY_2 60
 #define DELTA 30
 
 // The most valuable type of victim that cannot raise the score of a quiescence
@@ -773,8 +774,8 @@ next:
     if (ph == PH_NO_CAPS) {
         node = (node & U(~PH_MASK)) | PH_KILLER;
         if (ply) {
-            if (depth_left == 1 && !(node & F_CHECK) &&
-                score + FUTILITY <= alpha) {
+            if (depth_left <= 2 && !(node & F_CHECK) &&
+                score + (depth_left == 1 ? FUTILITY_1 : FUTILITY_2) <= alpha) {
                 if (move_count == NO_MOVES)
                     move_count++; // skipped moves are not a stalemate
                 goto done;

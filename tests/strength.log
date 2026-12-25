@@ -60,3 +60,10 @@
 2026-12-24  worktree, level 6, 31622 nodes vs UCI_Elo 2100: 1000 games +356 =91 -553, 40.2%, Elo difference -69 [-91, -48]
 2026-12-24  worktree, level 6, 31622 nodes vs UCI_Elo 2300: 1000 games +225 =141 -634, 29.5%, Elo difference -151 [-173, -130]
 2026-12-24  worktree, level 6: about 1979 Elo
+2026-12-24  futility pruning also at depth 2 vs the version before it, level 6, equal time: 1496 games +571 =410 -515, 51.9%, Elo difference +13 [+3, +23]. BETTER (0 vs 10 Elo)
+2026-12-24  futility pruning also at depth 2 vs the version before it, level 6, equal time: 4000 games +1545 =1134 -1321, 52.8%, Elo difference +19 [+14, +25]. NOT CONCLUSIVE (0 vs 0 Elo)
+2026-12-24  worktree, level 6, 30551 nodes vs UCI_Elo 1700: 500 games +336 =22 -142, 69.4%, Elo difference +142 [+111, +176]
+2026-12-24  worktree, level 6, 30551 nodes vs UCI_Elo 1900: 500 games +260 =39 -201, 55.9%, Elo difference +41 [+12, +71]
+2026-12-24  worktree, level 6, 30551 nodes vs UCI_Elo 2100: 500 games +191 =50 -259, 43.2%, Elo difference -48 [-78, -18]
+2026-12-24  worktree, level 6, 30551 nodes vs UCI_Elo 2300: 500 games +101 =64 -335, 26.6%, Elo difference -176 [-208, -147]
+2026-12-24  worktree, level 6: about 1988 Elo

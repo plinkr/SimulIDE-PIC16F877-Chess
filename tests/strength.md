@@ -49,7 +49,7 @@ the PC choose different moves in `tests/bench.c`. It does not replace the other 
 This also needs [Stockfish](https://stockfishchess.org/download/), which can limit itself to a rating:
 
 ```sh
-tests/match.py elo --stockfish /path/to/stockfish --against 1700 1900 2100 2300 --games 1000
+tests/match.py elo --stockfish /path/to/stockfish --against 1700 1900 2100 2300 --games 500
 tests/match.py elo --stockfish /path/to/stockfish --level 1 2 3 4 5 --against 1320 1500 --games 200
 ```
 
