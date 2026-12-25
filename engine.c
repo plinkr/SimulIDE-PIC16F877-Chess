@@ -638,6 +638,7 @@ uint8_t last_depth;
 #define FUTILITY_1 30
 #define FUTILITY_2 60
 #define DELTA 30
+#define WINDOW 6
 
 // The most valuable type of victim that cannot raise the score of a quiescence
 // node to alpha, or 0. There, alpha is never below the score.
@@ -662,18 +663,16 @@ static void undo_null(void) {
     side ^= COLORS;
 }
 
-// One iteration of the alpha-beta search. Returns 1 if the time ran out; the
-// best move found so far is still valid, because every iteration starts with
-// the best move of the previous one.
+// One iteration of the alpha-beta search, from alpha to beta. Leaves the score
+// in alpha. Returns 1 if the time ran out; the best move found so far is still
+// valid, because every iteration starts with the best move of the previous one.
 static uint8_t search(uint8_t depth) {
     int16_t v;
     uint8_t depth_left, ph;
 
     ply = 0;
     node = depth;
-    st_alpha[0] = -INF;
-    alpha = -INF;
-    beta = INF;
+    st_alpha[0] = -beta;
     COUNT_NODE();
     // A tactical position can take all the time of a low level in the first
     // move, and think() must return one.
@@ -797,9 +796,10 @@ quiet_again:
     if (!gen(ph)) {
         if (ph == G_WORSE)
             goto done;
-        // Skipping these at depth 1 wins more games than searching them.
-        if (depth_left == 1 && move_count != NO_MOVES && ply &&
-            !(node & F_CHECK))
+        // Skipping these at depth 1 wins more games than searching them. At
+        // depth 2 too, if the position is not already better than alpha.
+        if ((depth_left == 1 || (depth_left == 2 && score <= alpha)) &&
+            move_count != NO_MOVES && ply && !(node & F_CHECK))
             goto done;
         node |= PH_LATE;
         mv_from = NONE;
@@ -1119,6 +1119,7 @@ __persistent uint8_t level;
 
 void think(void) {
     uint8_t d, i, max = LEVEL_DEPTH[level - 1];
+    int16_t low;
 
     if (book_pos != NONE) {
         // openings.txt explains this choice to its editors: keep it in sync.
@@ -1132,14 +1133,30 @@ void think(void) {
     for (i = 0; i != MAXPLY; i++)
         killer_from[i] = NONE;
     best_from = NONE;
-    for (d = 1; d <= max; d++) {
+    low = -INF;
+    beta = INF;
+    for (d = 1; d <= max;) {
+        alpha = low;
         if (search(d))
             break;
+        killer_from[0] = best_from;
+        killer_to[0] = best_to;
+        if (alpha <= low || alpha >= beta) {
+            // The score is out of the window: again, with the whole range.
+            low = -INF;
+            beta = INF;
+            continue;
+        }
 #if !defined(__XC8) || defined(STATS)
         last_depth = d;
 #endif
-        killer_from[0] = best_from;
-        killer_to[0] = best_to;
+        d++;
+        // The score changes little from one depth to the next, and the search
+        // is faster if it only looks for scores near the last one.
+        if (d >= 4) {
+            low = alpha - WINDOW;
+            beta = alpha + WINDOW;
+        }
     }
     mv_from = best_from;
     mv_to = best_to;

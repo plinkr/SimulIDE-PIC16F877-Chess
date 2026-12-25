@@ -67,3 +67,9 @@
 2026-12-24  worktree, level 6, 30551 nodes vs UCI_Elo 2100: 500 games +191 =50 -259, 43.2%, Elo difference -48 [-78, -18]
 2026-12-24  worktree, level 6, 30551 nodes vs UCI_Elo 2300: 500 games +101 =64 -335, 26.6%, Elo difference -176 [-208, -147]
 2026-12-24  worktree, level 6: about 1988 Elo
+2026-12-25  search window of 6 around the last score, and no bad quiet moves at depth 2, vs 0d41382, level 6, equal time: 4000 games +1732 =1093 -1175, 57.0%, Elo difference +49 [+40, +58]. NOT CONCLUSIVE (0 vs 0 Elo)
+2026-12-25  worktree, level 6, 28864 nodes vs UCI_Elo 1700: 500 games +326 =32 -142, 68.4%, Elo difference +134 [+105, +165]
+2026-12-25  worktree, level 6, 28864 nodes vs UCI_Elo 1900: 500 games +256 =47 -197, 55.9%, Elo difference +41 [+12, +70]
+2026-12-25  worktree, level 6, 28864 nodes vs UCI_Elo 2100: 500 games +177 =45 -278, 39.9%, Elo difference -71 [-102, -41]
+2026-12-25  worktree, level 6, 28864 nodes vs UCI_Elo 2300: 500 games +138 =52 -310, 32.8%, Elo difference -125 [-155, -96]
+2026-12-25  worktree, level 6: about 1993 Elo

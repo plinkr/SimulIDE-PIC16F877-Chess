@@ -75,7 +75,7 @@ Pass the compiler directory, the one that contains `bin/xc8-cc`:
 You can set `XC8_DIR` instead, or have `xc8-cc` in `PATH`. `XC8_DFP` overrides the location of the
 device pack. The result is `main.hex`.
 
-The firmware uses 97.1% of the flash and 98% of the RAM.
+The firmware uses 98.2% of the flash and 98% of the RAM.
 
 ## Tests
 
@@ -117,8 +117,9 @@ To measure whether a change makes the engine stronger, see [Measuring the streng
 | `gen_pieces.py` | Source of the piece sprites and the text font, `pieces.h` |
 | `openings.txt`, `gen_book.c` | Opening lines, and the program that turns them into `book.h` |
 
-The search is an iterative deepening alpha-beta with a null window, late move reductions, null move,
-futility pruning, killer moves and a quiescence search. It visits about 3,100 positions per second.
+The search is an iterative deepening alpha-beta with aspiration and null windows, late move reductions,
+null move, futility pruning, killer moves and a quiescence search. It visits about 2,900 positions per
+second.
 
 Three limits of the chip shape the code:
 
@@ -152,8 +153,8 @@ gcc -O2 -o build/gen_book gen_book.c && build/gen_book < openings.txt > build/bo
 
 These figures are on the CCRL Blitz scale, which rates engines, and are not comparable with FIDE or
 Lichess ratings. They come from games on a PC, with the number of positions that the PIC searches in the
-time of each level, against Stockfish 19 limited with `UCI_Elo`. Level 6 scored 69% against 1700,
-56% against 1900, 43% against 2100 and 27% against 2300, in 500 games each. Expect an error of about
+time of each level, against Stockfish 19 limited with `UCI_Elo`. Level 6 scored 68% against 1700,
+56% against 1900, 40% against 2100 and 33% against 2300, in 500 games each. Expect an error of about
 150 points, and more in the low levels.
 [Measuring the strength](tests/strength.md) explains how to repeat it.
 

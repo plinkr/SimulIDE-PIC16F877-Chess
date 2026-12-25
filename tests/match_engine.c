@@ -70,6 +70,8 @@ int match_score(uint8_t depth) {
     node_limit = UINT32_MAX;
     refresh();
     memset(killer_from, NONE, sizeof killer_from);
+    alpha = -INF;
+    beta = INF;
     search(depth);
     return alpha;
 }
