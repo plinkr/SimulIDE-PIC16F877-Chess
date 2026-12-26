@@ -8,6 +8,8 @@ port. The circuit runs in [SimulIDE](https://github.com/Arcachofo/SimulIDE-dev).
 
 You can play either side. The PIC answers in up to 10 seconds, depending on the level.
 
+There is also a [web version](web/README.md), which runs the same firmware in a browser.
+
 ## Quick start
 
 1. Install SimulIDE 2.1.0-RC1 or later. The circuit is tested with the
@@ -40,7 +42,7 @@ If the board is mirrored, your SimulIDE is older than the fix for the ILI9341. U
   PIC's as `PIC e7e5`, so the log has the whole game. After you swap sides, the names swap too.
 - `n` starts a new game with the same side and level. The reset button also does that on a real chip,
   but SimulIDE clears the RAM: you get White and level 6, the defaults.
-- Level 6 is the strongest, about 1950 Elo. See [Strength](#strength).
+- Level 6 is the strongest, about 2000 Elo. See [Strength](#strength).
 - The PIC plays the first moves from a small opening book, chosen at random, so games start in
   different ways. After the book, the low levels nearly always give the same answer to the same
   position.
@@ -116,6 +118,7 @@ To measure whether a change makes the engine stronger, see [Measuring the streng
 | `gen_tables.py` | Source of the evaluation tables, `tables.h` and `tables.inc` |
 | `gen_pieces.py` | Source of the piece sprites and the text font, `pieces.h` |
 | `openings.txt`, `gen_book.c` | Opening lines, and the program that turns them into `book.h` |
+| `web/` | [Web version](web/README.md): an emulator of the PIC and the page |
 
 The search is an iterative deepening alpha-beta with aspiration and null windows, late move reductions,
 null move, futility pruning, killer moves and a quiescence search. It visits about 2,900 positions per
@@ -149,7 +152,7 @@ gcc -O2 -o build/gen_book gen_book.c && build/gen_book < openings.txt > build/bo
 | 3 | 1500 |
 | 4 | 1650 |
 | 5 | 1700 |
-| 6 | 1950 |
+| 6 | 2000 |
 
 These figures are on the CCRL Blitz scale, which rates engines, and are not comparable with FIDE or
 Lichess ratings. They come from games on a PC, with the number of positions that the PIC searches in the
@@ -160,9 +163,9 @@ time of each level, against Stockfish 19 limited with `UCI_Elo`. Level 6 scored 
 
 ## Real hardware
 
-The firmware has only run in SimulIDE. The wiring is at the top of `main.c`. The ILI9341 works at 3.3 V,
-so a PIC at 5 V needs level shifting.
+The firmware has only run in SimulIDE and in emulators. The wiring is at the top of `main.c`. The
+ILI9341 works at 3.3 V, so a PIC at 5 V needs level shifting.
 
 ## License
 
-[MIT](LICENSE.md)
+[MIT](LICENSE.md), except the [third-party files](web/README.md#third-party-files) of the web version.

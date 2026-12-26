@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chess against a PIC16F877</title>
+    <meta
+      name="description"
+      content="Play chess against an 8-bit microcontroller with 368 bytes of RAM. Its firmware runs in your browser, in an emulator."
+    />
+    <meta name="theme-color" content="#292829" />
+    <link rel="icon" href="pieces/wn.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Chess against a PIC16F877</h1>
+      <p>
+        Your opponent is an 8-bit microcontroller with 368 bytes of RAM. Its
+        firmware runs here, in an emulator inside your browser.
+      </p>
+    </header>
+
+    <main>
+      <div id="board" role="group" aria-label="Chessboard"></div>
+
+      <section class="panel" aria-label="Game">
+        <div class="status">
+          <p id="status" role="status">Loading the PIC…</p>
+          <p id="timing"></p>
+        </div>
+
+        <div class="settings">
+          <label>
+            Level
+            <select id="level">
+              <option value="1">1, the easiest</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6" selected>6, the strongest</option>
+            </select>
+          </label>
+          <label>
+            PIC speed
+            <select id="speed">
+              <option value="fast" selected>Fast</option>
+              <option value="real">Real, 20 MHz</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="buttons">
+          <button type="button" id="undo" disabled>Undo</button>
+          <button type="button" id="switch" disabled>Switch sides</button>
+          <button type="button" id="new-white">New game: White</button>
+          <button type="button" id="new-black">New game: Black</button>
+        </div>
+
+        <ol id="moves" aria-label="Moves" tabindex="0"></ol>
+      </section>
+
+      <figure class="lcd">
+        <canvas id="lcd" width="240" height="320"></canvas>
+        <figcaption>
+          The display of the PIC, live. The firmware draws every pixel.
+        </figcaption>
+      </figure>
+    </main>
+
+    <footer>
+      <p>
+        <a href="https://github.com/plinkr/SimulIDE-PIC16F877-Chess"
+          >Source code and circuit</a
+        >. Pawns always promote to a queen.
+      </p>
+    </footer>
+  </body>
+</html>
