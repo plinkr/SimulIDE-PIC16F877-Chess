@@ -8,7 +8,8 @@ port. The circuit runs in [SimulIDE](https://github.com/Arcachofo/SimulIDE-dev).
 
 You can play either side. The PIC answers in up to 10 seconds, depending on the level.
 
-There is also a [web version](web/README.md), which runs the same firmware in a browser.
+You can [play it in your browser](https://plinkr.github.io/SimulIDE-PIC16F877-Chess/). The
+[web version](web/README.md) runs the same firmware in an emulator.
 
 ## Quick start
 

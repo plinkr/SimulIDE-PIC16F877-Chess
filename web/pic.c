@@ -27,6 +27,11 @@
 #define RCIF 0x20
 #define CHAR_CYCLES 5200    // 10 bits at 9600 baud
 #define TIMER_WRAP_SHIFT 19 // 16 bits that count every 8 cycles
+// Between two reads of the buttons, wait_key() takes 15 cycles and the search
+// more than 150.
+#define WAIT_LOOP_CYCLES 50
+
+enum { RUNNING, PLAYER_TURN, WAITING };
 
 #define C 1
 #define DC 2
@@ -46,7 +51,7 @@ static uint16_t rom[8192];
 
 // The whole state of the PIC is here, so a copy of it is a saved game.
 static struct {
-    uint64_t cycles, timer_offset, timer_wraps, shift_end;
+    uint64_t cycles, timer_offset, timer_wraps, shift_end, buttons_read;
     uint16_t pc, stack[8];
     uint8_t sp, w, ram[512];
     uint8_t tx_waiting; // TXREG holds a character behind the one being sent
@@ -57,7 +62,7 @@ static struct {
 } s;
 
 static uint8_t tx[256];
-static int tx_count, idle, lcd_changed;
+static int tx_count, activity, lcd_changed;
 
 #define ST s.ram[STATUS]
 
@@ -121,10 +126,13 @@ static uint8_t read_register(int a) {
     case PCL:
         return (uint8_t)s.pc;
     case PORTB:
-        // The firmware only reads the buttons in the turn of the player, while it
-        // waits or thinks. No button is ever pressed.
+        // The firmware only reads the buttons in the turn of the player, while
+        // it waits or thinks. No button is ever pressed.
         if (s.rx_head == s.rx_tail)
-            idle = 1;
+            activity = s.cycles - s.buttons_read < WAIT_LOOP_CYCLES
+                           ? WAITING
+                           : PLAYER_TURN;
+        s.buttons_read = s.cycles;
         return 0xFF;
     case PIR1:
         tx_update();
@@ -408,14 +416,15 @@ void EXPORT(reset)(uint32_t timer_offset) {
     lcd_changed = 1;
 }
 
-// Runs for that many cycles, or until the firmware waits for the player.
-// Returns 1 if it waits.
+// Runs for that many cycles, or until the firmware looks for an answer of the
+// player. Returns RUNNING, PLAYER_TURN if the firmware may go on thinking, or
+// WAITING if it does nothing else.
 int EXPORT(run)(uint32_t cycles) {
     uint64_t end = s.cycles + cycles;
-    idle = 0;
-    while (s.cycles < end && !idle)
+    activity = RUNNING;
+    while (s.cycles < end && activity == RUNNING)
         step();
-    return idle;
+    return activity;
 }
 
 // The PIC is stopped while it waits for the player, but its random numbers need

@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Chess against a PIC16F877</title>
+    <title>Can you beat an LED sign? Chess against a PIC16F877</title>
     <meta
       name="description"
-      content="Play chess against an 8-bit microcontroller with 368 bytes of RAM. Its firmware runs in your browser, in an emulator."
+      content="Play chess against the kind of chip that scrolls text on LED signs: a PIC16F877 with 368 bytes of RAM. Its real firmware runs in your browser."
     />
     <meta name="theme-color" content="#292829" />
     <link rel="icon" href="pieces/wn.svg" type="image/svg+xml" />
@@ -15,10 +15,15 @@
   </head>
   <body>
     <header>
-      <h1>Chess against a PIC16F877</h1>
-      <p>
-        Your opponent is an 8-bit microcontroller with 368 bytes of RAM. Its
-        firmware runs here, in an emulator inside your browser.
+      <h1>Can you beat an LED sign?</h1>
+      <!-- Keep it over 368 characters, or it would fit. -->
+      <p id="intro">
+        Your opponent is a PIC16F877, the kind of 8-bit chip that scrolls text
+        on LED signs. It has 368 bytes of RAM, so this paragraph would not fit
+        in it. It plays chess all the same. This page does not imitate the chip:
+        it runs its firmware, byte for byte, in an emulator inside your browser.
+        Choose a level, move a piece and watch the PIC draw its answer on the
+        small display that is wired to it.
       </p>
     </header>
 
@@ -35,12 +40,12 @@
           <label>
             Level
             <select id="level">
-              <option value="1">1, the easiest</option>
+              <option value="1">1, easiest</option>
               <option value="2">2</option>
               <option value="3">3</option>
               <option value="4">4</option>
               <option value="5">5</option>
-              <option value="6" selected>6, the strongest</option>
+              <option value="6" selected>6, strongest</option>
             </select>
           </label>
           <label>
@@ -62,10 +67,110 @@
         <ol id="moves" aria-label="Moves" tabindex="0"></ol>
       </section>
 
-      <figure class="lcd">
-        <canvas id="lcd" width="240" height="320"></canvas>
+      <figure>
+        <div class="circuit">
+          <svg
+            viewBox="0 0 280 528"
+            role="img"
+            aria-label="The PIC16F877 wired to its display"
+          >
+            <rect
+              class="module"
+              x="8"
+              y="0.5"
+              width="264"
+              height="357"
+              rx="4"
+            />
+            <path
+              class="pins"
+              d="M26 424v8M26 496v8 M38 424v8M38 496v8 M50 424v8M50 496v8 M62 424v8M62 496v8 M74 424v8M74 496v8 M86 424v8M86 496v8 M98 424v8M98 496v8 M110 424v8M110 496v8 M122 424v8M122 496v8 M134 424v8M134 496v8 M146 424v8M146 496v8 M158 424v8M158 496v8 M170 424v8M170 496v8 M182 424v8M182 496v8 M194 424v8M194 496v8 M206 424v8M206 496v8 M218 424v8M218 496v8 M230 424v8M230 496v8 M242 424v8M242 496v8 M254 424v8M254 496v8"
+            />
+            <g id="wire-lcd" class="wire">
+              <path
+                d="M158 354V424 M170 354V424 M182 354V424 M218 354V424 M242 354V408H274V518H230V504"
+              />
+            </g>
+            <g id="wire-rx" class="wire">
+              <path d="M194 404V424" />
+              <rect x="188.5" y="376" width="11" height="28" rx="2" />
+              <text
+                transform="translate(197 390) rotate(-90)"
+                text-anchor="middle"
+              >
+                RX
+              </text>
+            </g>
+            <g id="wire-tx" class="wire">
+              <path d="M206 404V424" />
+              <rect x="200.5" y="376" width="11" height="28" rx="2" />
+              <text
+                transform="translate(209 390) rotate(-90)"
+                text-anchor="middle"
+              >
+                TX
+              </text>
+            </g>
+            <g class="labels">
+              <text transform="translate(161 353) rotate(-90)">DC</text>
+              <text transform="translate(173 353) rotate(-90)">RST</text>
+              <text transform="translate(185 353) rotate(-90)">CS</text>
+              <text transform="translate(221 353) rotate(-90)">DI</text>
+              <text transform="translate(245 353) rotate(-90)">CK</text>
+            </g>
+            <rect class="chip" x="14" y="432" width="252" height="64" rx="3" />
+            <path class="notch" d="M14 457a7 7 0 0 1 0 14" />
+            <g class="labels">
+              <text
+                transform="translate(161 436) rotate(-90)"
+                text-anchor="end"
+              >
+                D6
+              </text>
+              <text
+                transform="translate(173 436) rotate(-90)"
+                text-anchor="end"
+              >
+                D5
+              </text>
+              <text
+                transform="translate(185 436) rotate(-90)"
+                text-anchor="end"
+              >
+                D4
+              </text>
+              <text
+                transform="translate(221 436) rotate(-90)"
+                text-anchor="end"
+              >
+                C5
+              </text>
+              <text
+                transform="translate(197 436) rotate(-90)"
+                text-anchor="end"
+              >
+                C7
+              </text>
+              <text
+                transform="translate(209 436) rotate(-90)"
+                text-anchor="end"
+              >
+                C6
+              </text>
+              <text transform="translate(233 492) rotate(-90)">C3</text>
+            </g>
+            <text class="name" x="30" y="462">PIC16F877</text>
+            <text id="chip-state" x="30" y="479">starting</text>
+          </svg>
+          <canvas id="lcd" width="240" height="320"></canvas>
+        </div>
         <figcaption>
-          The display of the PIC, live. The firmware draws every pixel.
+          The circuit, live. The firmware draws every pixel of the display, and
+          the board gets its moves through the serial port, RX and TX.
+          <a
+            href="https://github.com/plinkr/SimulIDE-PIC16F877-Chess/blob/main/docs/circuit.png"
+            >See the whole circuit</a
+          >.
         </figcaption>
       </figure>
     </main>

@@ -12,8 +12,12 @@ web/build.sh                  # or web/build.sh other.hex
 python3 -m http.server -d web/dist
 ```
 
-Then open <http://localhost:8000>. `web/dist` is a static site, ready to publish. It has to come from a
-web server, because browsers do not load modules from `file://`.
+Then open <http://localhost:8000>. `web/dist` is a static site, but it has to come from a web server,
+because browsers do not load modules from `file://`.
+
+After each push to `main` that changes `web/` or `main.hex`, GitHub Actions builds the site, tests it and
+publishes it at <https://plinkr.github.io/SimulIDE-PIC16F877-Chess/>. The workflow is
+`.github/workflows/web.yml`.
 
 ## Test
 
@@ -40,8 +44,9 @@ chess.js. It takes about a minute. After each change of the firmware, build the 
   change when the firmware is rebuilt. A new firmware works if its messages do not change.
 - The PIC measures its thinking time with its own clock. At full speed it plays the same moves, only
   sooner.
-- The emulator stops while the PIC waits for a move, so it does not use the processor. For the same
-  reason, the PIC does not think in the turn of the player here, as it does on the chip.
+- At the real speed, the PIC also thinks in the turn of the player, as on the chip. At full speed it does
+  not: it would use a whole processor core and think for much longer than the chip.
+- When the PIC only waits for a move, the emulator stops and does not use the processor.
 - chess.js shows the legal moves and detects the draws that the firmware does not. The PIC chooses its
   own moves and checks yours.
 - `pic.c` only emulates what the firmware uses. It has to change too if the firmware uses another

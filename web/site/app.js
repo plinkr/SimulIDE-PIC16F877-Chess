@@ -13,6 +13,7 @@ const PIECES = {
 };
 const COLORS = { w: "White", b: "Black" };
 const DRAG_START = 5; // pixels
+const WIRE_LIGHT = 150; // ms
 const ARROWS = { ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 };
 
 const element = (id) => document.getElementById(id);
@@ -22,13 +23,18 @@ const lcd = element("lcd").getContext("2d");
 const worker = new Worker(new URL("worker.js", import.meta.url), {
   type: "module",
 });
-const game = new Game((message) => worker.postMessage(message));
+const game = new Game((message) => {
+  if (message.type === "send") lightWire("rx");
+  worker.postMessage(message);
+});
 
 let selected = null;
 let focused = 52; // position on the board, from the top left corner
 let drag = null;
 let ignoreClick = false;
 let failure = null;
+let thinkingAhead = false;
+const wireTimers = {};
 let renderedMoveCount = 0;
 
 const squares = Array.from({ length: 64 }, (_, position) => {
@@ -305,9 +311,25 @@ function renderTiming(cycles) {
     const pic = game.lastThink.cycles / CLOCK;
     const here = game.lastThink.milliseconds / 1000;
     text = `It thought for ${seconds(pic)} on its clock, ${seconds(here)} on yours.`;
+    if (thinkingAhead) text += " Now it prepares its next answer.";
   }
   if (element("timing").textContent !== text)
     element("timing").textContent = text;
+}
+
+function renderChip() {
+  const thinking = game.thinking || thinkingAhead;
+  const state = element("chip-state");
+  const text = thinking ? "thinking" : "waiting";
+  if (state.textContent !== text) state.textContent = text;
+  state.classList.toggle("thinking", thinking);
+}
+
+function lightWire(name) {
+  const { classList } = element(`wire-${name}`);
+  classList.add("active");
+  clearTimeout(wireTimers[name]);
+  wireTimers[name] = setTimeout(() => classList.remove("active"), WIRE_LIGHT);
 }
 
 function fail(text) {
@@ -321,10 +343,16 @@ worker.onmessage = ({ data }) => {
   if (data.type === "error") {
     fail(data.text);
   } else if (data.type === "frame") {
-    if (data.pixels)
+    if (data.pixels) {
       lcd.putImageData(new ImageData(data.pixels, LCD_WIDTH, LCD_HEIGHT), 0, 0);
-    if (data.epoch === game.epoch) renderTiming(data.cycles);
+      lightWire("lcd");
+    }
+    if (data.epoch !== game.epoch) return;
+    thinkingAhead = data.thinkingAhead;
+    renderTiming(data.cycles);
+    renderChip();
   } else {
+    lightWire("tx");
     const before = game.chess.history().length;
     game.receive(data);
     if (game.chess.history().length === before) {

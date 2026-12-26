@@ -7,6 +7,11 @@ export const CLOCK = 5_000_000; // instruction cycles per second
 
 const TIMER_WRAP = 1 << 19; // cycles
 
+// What run() of pic.c returns.
+const RUNNING = 0;
+const PLAYER_TURN = 1;
+const WAITING = 2;
+
 function loadHex(text, rom) {
   let base = 0;
   for (const line of text.split(/\r?\n/)) {
@@ -34,8 +39,13 @@ export class Pic {
   #line = "";
   #queue = [];
   #saved = new Map();
-  #waiting = false; // for the player
+  #activity = RUNNING;
+  #playerTurn = false;
   #restored = false; // since the last look at the display
+
+  // Whether the PIC runs in the turn of the player, when the firmware can think
+  // ahead. Faster than the chip, it would think for longer than it should.
+  thinksAhead = false;
 
   static async load(wasm, hex, random = Math.random) {
     const { instance } = await WebAssembly.instantiate(wasm);
@@ -55,7 +65,15 @@ export class Pic {
 
   // Whether run() has nothing to do.
   get idle() {
-    return this.#waiting && !this.#queue.length;
+    if (this.#queue.length) return false;
+    return (
+      this.#activity === WAITING ||
+      (this.#activity === PLAYER_TURN && !this.thinksAhead)
+    );
+  }
+
+  get thinkingAhead() {
+    return this.#playerTurn && !this.idle;
   }
 
   // True once after each change of the display.
@@ -69,7 +87,7 @@ export class Pic {
     this.#wasm.reset(this.#random() * TIMER_WRAP);
     this.#wasm.take_tx();
     this.#saved.clear();
-    this.#clear(false);
+    this.#clear(RUNNING);
   }
 
   // The firmware ignores the serial port while it thinks, so texts wait here
@@ -93,7 +111,7 @@ export class Pic {
     }
     this.#state().set(this.#saved.get(key));
     this.#wasm.take_tx();
-    this.#clear(true);
+    this.#clear(PLAYER_TURN);
     this.#restored = true;
   }
 
@@ -102,8 +120,9 @@ export class Pic {
     const lines = [];
     const end = this.cycles + cycles;
     while (!this.idle && this.cycles < end) {
-      if (this.#waiting) this.#next();
-      else this.#waiting = this.#wasm.run(end - this.cycles) !== 0;
+      if (this.#activity !== RUNNING && this.#queue.length) this.#next();
+      else this.#activity = this.#wasm.run(end - this.cycles);
+      if (this.#activity !== RUNNING) this.#playerTurn = true;
       this.#read(lines);
     }
     return lines;
@@ -126,10 +145,11 @@ export class Pic {
     return pixels;
   }
 
-  #clear(waiting) {
+  #clear(activity) {
     this.#line = "";
     this.#queue.length = 0;
-    this.#waiting = waiting;
+    this.#activity = activity;
+    this.#playerTurn = activity !== RUNNING;
   }
 
   #state() {
@@ -143,11 +163,12 @@ export class Pic {
       this.#saved.set(key, this.#state().slice());
       return;
     }
-    // The PIC does not run while it waits, and the firmware chooses the openings
+    // The PIC stops while it only waits, and the firmware chooses the openings
     // with this timer.
     this.#wasm.advance_timer(TIMER_WRAP * (1 + this.#random()));
     for (const char of text) this.#wasm.receive(char.charCodeAt(0));
-    this.#waiting = false;
+    this.#activity = RUNNING;
+    this.#playerTurn = false;
   }
 
   #read(lines) {

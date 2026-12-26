@@ -201,6 +201,40 @@ test("a new game while the PIC thinks", async () => {
   assert.ok(game.canMove);
 });
 
+test("the PIC thinks ahead at the real speed", async () => {
+  const { pic, game, run, finish } = await setup();
+  game.start("w");
+  game.move("a2", "a3"); // out of the opening book
+  finish();
+  assert.ok(!pic.thinkingAhead);
+
+  pic.thinksAhead = true;
+  run(15 * CLOCK);
+  assert.ok(game.canMove && pic.thinkingAhead);
+
+  // It answers at once to the move that it expects.
+  pic.thinksAhead = false;
+  const times = game.chess.moves({ verbose: true }).map(({ from, to }) => {
+    game.move(from, to);
+    finish();
+    const { cycles } = game.lastThink;
+    game.undo();
+    return cycles / CLOCK;
+  });
+  assert.equal(times.filter((time) => time < 2).length, 1, times.join());
+});
+
+test("the PIC only waits when it has nothing to think about", async () => {
+  const { pic, game, finish } = await setup();
+  pic.thinksAhead = true;
+  game.start("w"); // in the opening book
+  finish();
+  game.setLevel(1);
+  game.move("a2", "a3");
+  finish();
+  assert.ok(game.canMove && !pic.thinkingAhead);
+});
+
 test("the openings change", async () => {
   const first = new Set();
   for (let seed = 1; seed <= 12; seed++) {

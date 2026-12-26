@@ -41,7 +41,13 @@ function frame() {
 
   const pixels = pic.displayChanged ? pic.display() : null;
   postMessage(
-    { type: "frame", epoch, cycles: pic.cycles, pixels },
+    {
+      type: "frame",
+      epoch,
+      cycles: pic.cycles,
+      thinkingAhead: pic.thinkingAhead,
+      pixels,
+    },
     pixels ? [pixels.buffer] : [],
   );
   running = !pic.idle;
@@ -55,6 +61,7 @@ const actions = {
   send: ({ text }) => pic.send(text),
   speed: (message) => {
     realTime = message.realTime;
+    pic.thinksAhead = realTime;
   },
 };
 
