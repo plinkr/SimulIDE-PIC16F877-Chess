@@ -51,10 +51,16 @@ uint8_t game_state(void);
 // Chooses a move for the side to move, from the opening book or by searching,
 // and leaves it in mv_from and mv_to. There must be a legal move.
 void think(void);
+// What the next call to think() does. think() sets it to 0, a normal search.
+extern uint8_t think_mode;
+#define TM_PLAYER 1  // the turn of the player: it can stop before it has a move
+#define TM_ENDLESS 2 // for time_up(): do not look at the clock
+#define TM_RESUME 4  // go on with the last search, from the same position
 
 #define LEVELS 6
 extern __persistent uint8_t level; // 1 to LEVELS; startup does not clear it
 extern const uint8_t LEVEL_TICKS[LEVELS]; // thinking time, in units of 0.1 s
+#define TOP_TICKS 95                      // of the last level
 
 // The program that uses the engine provides these two. The search calls
 // time_up() at every node, once it has a move, and stops when it returns 1.

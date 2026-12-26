@@ -37,12 +37,16 @@ If the board is mirrored, your SimulIDE is older than the fix for the ILI9341. U
 - You can also click the buttons.
 - Two directions pressed together, such as `W` and `A`, also move the cursor diagonally.
 - To castle, move the king two squares. Pawns always promote to a queen.
-- The serial port runs at 9600 baud, 8N1. It ignores what you type while the PIC is thinking.
+- The serial port runs at 9600 baud, 8N1. It ignores what you type while the display shows
+  `THINKING`.
 - The serial port also shows the messages of the display and every move, yours as `YOU e2e4` and the
   PIC's as `PIC e7e5`, so the log has the whole game. After you swap sides, the names swap too.
 - `n` starts a new game with the same side and level. The reset button also does that on a real chip,
   but SimulIDE clears the RAM: you get White and level 6, the defaults.
 - Level 6 is the strongest, about 2000 Elo. See [Strength](#strength).
+- At level 6, after the opening book, the PIC also thinks in your turn: it guesses your move and prepares
+  the answer until you press a button or type. If the guess is right, it answers sooner, sometimes at
+  once.
 - The PIC plays the first moves from a small opening book, chosen at random, so games start in
   different ways. After the book, the low levels nearly always give the same answer to the same
   position.
@@ -77,7 +81,7 @@ Pass the compiler directory, the one that contains `bin/xc8-cc`:
 You can set `XC8_DIR` instead, or have `xc8-cc` in `PATH`. `XC8_DFP` overrides the location of the
 device pack. The result is `main.hex`.
 
-The firmware uses 98.2% of the flash and 98% of the RAM.
+The firmware uses 99.3% of the flash and 99% of the RAM.
 
 ## Tests
 
@@ -91,7 +95,8 @@ gcc -O2 -w -o build/perft tests/perft.c && build/perft
 # The assembly code against the C code, in random games
 gcc -O2 -w -o build/gendiff tests/gendiff.c && build/gendiff build/main.hex build/main.sym
 
-# Whole games against the firmware in the emulator, to check the call depth and the opening book
+# Whole games against the firmware in the emulator, to check the call depth, the opening book
+# and the search in the turn of the player
 gcc -O2 -w -o build/play tests/play.c && build/play build/main.hex build/main.sym
 ```
 

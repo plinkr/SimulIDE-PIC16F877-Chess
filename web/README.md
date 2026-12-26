@@ -40,12 +40,13 @@ chess.js. It takes about a minute. After each change of the firmware, build the 
   change when the firmware is rebuilt. A new firmware works if its messages do not change.
 - The PIC measures its thinking time with its own clock. At full speed it plays the same moves, only
   sooner.
-- The emulator stops while the PIC waits for a move, so it does not use the processor.
+- The emulator stops while the PIC waits for a move, so it does not use the processor. For the same
+  reason, the PIC does not think in the turn of the player here, as it does on the chip.
 - chess.js shows the legal moves and detects the draws that the firmware does not. The PIC chooses its
   own moves and checks yours.
 - `pic.c` only emulates what the firmware uses. It has to change too if the firmware uses another
   peripheral, changes the settings of timer 1 or the serial port, or reads the buttons when it is not
-  waiting for the player.
+  the turn of the player.
 - The core of `pic.c` is a rewrite of `tests/pic14emu.c`. The emulator of SimulIDE was not an option: it
   depends on Qt, and its license is the AGPL.
 

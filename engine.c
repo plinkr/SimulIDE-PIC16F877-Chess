@@ -33,21 +33,22 @@ uint8_t endgame AT(0x7D);
 #define CR_BK 4
 #define CR_BQ 8
 
-static uint8_t st_from[MAXPLY] AT(0x190);
-static uint8_t st_to[MAXPLY] AT(0x19C);
-static uint8_t st_captured[MAXPLY] AT(0x1A8);
-static uint8_t st_ec[MAXPLY] AT(0x1B4);
+uint8_t st_from[MAXPLY] AT(0x190);
+uint8_t st_to[MAXPLY] AT(0x19C);
+uint8_t st_captured[MAXPLY] AT(0x1A8);
+uint8_t st_ec[MAXPLY] AT(0x1B4);
 static int16_t st_score[MAXPLY] AT(0x1C0);
 // The deepest ply does not push these.
-static uint8_t st_node[MAXPLY - 1];
+static uint8_t st_node[MAXPLY - 1] AT(0xD0);
 // Entry ply + 1 is the alpha of ply. Entry 0 gives the beta of the root.
-static int16_t st_alpha[MAXPLY];
+static int16_t st_alpha[MAXPLY] AT(0xA0);
 // The PIC keeps this one in the border of the board, below the last row. The
 // values have no color bits and are never 0, as gen.S needs.
 static uint8_t st_move_count[MAXPLY - 1] AT(0x117 + SQ_END);
 
 // Killer moves. At the root, the best move of the previous iteration.
-static uint8_t killer_from[MAXPLY], killer_to[MAXPLY];
+static uint8_t killer_from[MAXPLY] AT(0xB8);
+static uint8_t killer_to[MAXPLY] AT(0xC4);
 
 // st_captured holds the captured piece in bits 0-4 and these flags. A piece
 // with both colors means castling, en passant or a null move.
@@ -606,7 +607,7 @@ static void hash_board(void) {
 // repeats moves in won positions. The search only looks at them after a root
 // move, because hash_board() is slow.
 #define HISTORY 8
-static uint16_t hist[HISTORY];
+static uint16_t hist[HISTORY] AT(0xDC);
 static uint8_t hist_pos;
 
 static uint8_t repeated(void) {
@@ -816,12 +817,13 @@ play:
         ph = 1;
     ph = make(ph);
     if (!ph)
-        goto next;
+        goto look_at_time; // there can be many illegal moves in a row
     if (move_count != NO_MOVES + 3)
         move_count++;
     if (ph != 1) {
     count_leaf:
         COUNT_NODE();
+    look_at_time:
         if (time_up() && best_from != NONE)
             goto pop_all;
         goto next;
@@ -1113,9 +1115,12 @@ uint8_t game_state(void) {
     return chk ? ST_MATE : ST_DRAW;
 }
 
-const uint8_t LEVEL_TICKS[LEVELS] = {5, 10, 19, 29, 48, 95};
+const uint8_t LEVEL_TICKS[LEVELS] = {5, 10, 19, 29, 48, TOP_TICKS};
 static const uint8_t LEVEL_DEPTH[LEVELS] = {1, 2, 3, 4, 5, 15};
 __persistent uint8_t level;
+
+uint8_t think_mode;
+static uint8_t think_depth; // the depth that comes next
 
 void think(void) {
     uint8_t d, i, max = LEVEL_DEPTH[level - 1];
@@ -1130,14 +1135,20 @@ void think(void) {
         return;
     }
     refresh();
-    for (i = 0; i != MAXPLY; i++)
-        killer_from[i] = NONE;
-    best_from = NONE;
+    // At depth 1 there is nothing to go on with.
+    if (!(think_mode & TM_RESUME) || think_depth == 1) {
+        for (i = 0; i != MAXPLY; i++)
+            killer_from[i] = NONE;
+        // With any other value, search() can stop at once. There is never a
+        // piece on cell 8, so the caller knows that it is not a move.
+        best_from = (think_mode & TM_PLAYER) ? 8 : NONE;
+        think_depth = 1;
+    }
     low = -INF;
     beta = INF;
-    for (d = 1; d <= max;) {
+    while (think_depth <= max) {
         alpha = low;
-        if (search(d))
+        if (search(think_depth))
             break;
         killer_from[0] = best_from;
         killer_to[0] = best_to;
@@ -1148,16 +1159,17 @@ void think(void) {
             continue;
         }
 #if !defined(__XC8) || defined(STATS)
-        last_depth = d;
+        last_depth = think_depth;
 #endif
-        d++;
+        think_depth++;
         // The score changes little from one depth to the next, and the search
         // is faster if it only looks for scores near the last one.
-        if (d >= 4) {
+        if (think_depth >= 4) {
             low = alpha - WINDOW;
             beta = alpha + WINDOW;
         }
     }
     mv_from = best_from;
     mv_to = best_to;
+    think_mode = 0;
 }

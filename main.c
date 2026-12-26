@@ -60,7 +60,7 @@
 #define C_LAST_MOVE 0xE68A
 #define C_CURSOR 0x041F
 
-static uint8_t pal_hi[4], pal_lo[4];
+static uint8_t pal_hi[4] __at(0xEC), pal_lo[4];
 
 // SPI mode 0 in software. The MSSP peripheral uses the same pins and is faster
 // on a real chip, but SimulIDE 2.1.0-RC1 clocks it 16 times too slowly and
@@ -283,7 +283,8 @@ static void draw_char(char ch, uint8_t x, uint16_t y, uint8_t zoom) {
 }
 
 static void draw_board(void) {
-    uint8_t i, sq;
+    uint8_t i, sq, x = BOARD_X + 10;
+    uint16_t y = BOARD_Y + 10;
 
     for (i = 0; i != 8; i++) {
         uint8_t rank = '8' - i, file = 'a' + i;
@@ -291,9 +292,10 @@ static void draw_board(void) {
             rank = '1' + i;
             file = 'h' - i;
         }
-        draw_char(rank, 2, BOARD_Y + 10 + (uint16_t)i * SQ_SIZE, 1);
-        draw_char(file, (uint8_t)(BOARD_X + 10 + i * SQ_SIZE),
-                  BOARD_Y + BOARD_PX + 4, 1);
+        draw_char(rank, 2, y, 1);
+        draw_char(file, x, BOARD_Y + BOARD_PX + 4, 1);
+        y += SQ_SIZE;
+        x += SQ_SIZE;
     }
     for (sq = 0; sq != SQ_END; sq++)
         if (bd[sq] != OFF)
@@ -370,21 +372,25 @@ static void serial_reset(void) {
     rx_from = rx_to = NONE;
 }
 
+static uint8_t old_keys;
+
 static uint8_t wait_key(void) {
-    static uint8_t old;
     uint8_t k, pressed;
     for (;;) {
         k = (uint8_t)~PORTB;
-        if (k != old) {
+        if (k != old_keys) {
             __delay_ms(DEBOUNCE_MS);
             // Only new presses count, so two directions pressed one after the
             // other add up to a single diagonal step.
-            pressed = k & (uint8_t)~old;
-            old = k;
+            pressed = k & (uint8_t)~old_keys;
+            old_keys = k;
             // All the buttons at once would read as K_MOVE.
             if (pressed && pressed != K_MOVE)
                 return pressed;
         }
+        // Characters that arrive too fast block the receiver.
+        if (RCSTAbits.OERR)
+            serial_reset();
         if (!PIR1bits.RCIF)
             continue;
         k = RCREG | 0x20; // lower case; digits do not change
@@ -417,6 +423,14 @@ static uint8_t wait_key(void) {
 
 static uint8_t ticks;
 
+// While the player thinks, the engine searches the answer to the move that it
+// expects, until a button or a character arrives.
+static uint8_t expected_from, expected_to;
+extern uint8_t st_from[], st_to[], st_captured[], st_ec[];
+extern uint8_t make(uint8_t flags);
+extern void unmake(void);
+extern uint8_t book_pos;
+
 uint8_t random_byte(void) { return TMR1L; }
 
 uint8_t time_up(void) {
@@ -425,6 +439,10 @@ uint8_t time_up(void) {
         if (ticks)
             ticks--;
     }
+    if ((think_mode & TM_PLAYER) && (PORTB != 0xFF || PIR1bits.RCIF))
+        return 1;
+    if (think_mode & TM_ENDLESS)
+        return 0;
     return ticks == 0;
 }
 
@@ -451,7 +469,6 @@ static void show_move(uint8_t from, uint8_t to) {
 static uint8_t human_move(void) {
     uint8_t k, sq, old, step;
 
-    serial_reset();
     for (;;) {
         k = wait_key();
         old = cursor;
@@ -553,8 +570,12 @@ void main(void) {
                 text(" CHECK");
             text_end();
         }
-        if (st == ST_MATE)
-            message(side == human ? "MATE  YOU LOSE" : "MATE PIC LOSES");
+        if (st == ST_MATE) {
+            if (side == human)
+                message("MATE  YOU LOSE");
+            else
+                message("MATE PIC LOSES");
+        }
         if (st == ST_DRAW)
             message("STALEMATE");
         if (st >= ST_MATE)
@@ -565,6 +586,33 @@ void main(void) {
                 message("PRESS START");
             else if (i != K_MOVE)
                 message("YOUR TURN");
+            expected_from = NONE;
+            serial_reset();
+            while (PORTB != 0xFF) // the last button of the player
+                ;
+            old_keys = 0;
+            if (level == LEVELS && !paused && book_pos == NONE) {
+                think_mode = TM_PLAYER;
+                ticks = 10;
+                think();
+                if (ticks == 0 && (bd[mv_from] & human)) {
+                    expected_from = mv_from;
+                    expected_to = mv_to;
+                    make(0x80);
+                    // The search uses the stack from its first entry.
+                    rx_from = st_captured[0];
+                    rx_to = st_ec[0];
+                    think_mode = TM_PLAYER | TM_ENDLESS;
+                    ticks = TOP_TICKS;
+                    think();
+                    st_from[0] = expected_from;
+                    st_to[0] = expected_to;
+                    st_captured[0] = rx_from;
+                    st_ec[0] = rx_to;
+                    unmake();
+                    rx_from = rx_to = NONE;
+                }
+            }
             for (;;) {
                 i = human_move();
                 if (i == K_MOVE)
@@ -586,6 +634,7 @@ void main(void) {
                 if (i == K_LEVEL) {
                     if (++level > LEVELS)
                         level = 1;
+                    expected_from = NONE; // it was for the other level
                     text_start();
                     text("LEVEL ");
                     put(level + '0');
@@ -593,10 +642,14 @@ void main(void) {
                 } else {
                     message("ILLEGAL");
                 }
+                serial_reset();
             }
         } else {
             message("THINKING");
-            ticks = LEVEL_TICKS[level - 1];
+            if (last_from == expected_from && last_to == expected_to)
+                think_mode = TM_RESUME; // with the time that is left
+            else
+                ticks = LEVEL_TICKS[level - 1];
             think();
             i = mv_from;
             sq = mv_to;

@@ -1,6 +1,8 @@
 // Plays games against main.hex in the emulator, through the serial port. The
 // emulator stops if the calls nest more than 8 levels, which build.sh cannot
 // check inside gen.S. The C engine follows each game and checks every answer.
+// In some games the player takes a while to answer, so that the PIC thinks in
+// the meantime, and often plays the move that the PIC expects.
 //   gcc -O2 -w -o build/play tests/play.c
 //   build/play build/main.hex build/main.sym
 #include <unistd.h>
@@ -26,13 +28,20 @@
 #define TMR1L ram[0x0E]
 #define TXREG 0x19
 #define RCREG 0x1A
+#define RCSTA 0x18
 
 static const char* input = "";
+static uint64_t next_input; // when the next character arrives
+static uint8_t fifo[2];     // the characters that the PIC has not read
+static int received;
+static int expected_from, expected_to; // the addresses of these variables
+static int hits;
 static uint64_t timer_offset, overflows;
 static char line[80];
-static uint64_t shift_end; // when the serial port ends the current character
-static int waiting;        // TXREG holds the next one
+static uint64_t shift_end;    // when the serial port ends the current character
+static int waiting;           // TXREG holds the next one
 static int moves, book_moves; // played by the PIC
+static uint64_t hit_cycles;
 
 uint8_t random_byte(void) { return rand(); }
 uint8_t time_up(void) { return 0; }
@@ -73,10 +82,22 @@ static char run(void) {
         waiting = 0;
         shift_end += CHAR_CYCLES;
     }
-    PIR1 = (PIR1 & ~(RCIF | TXIF)) | (*input ? RCIF : 0) | (waiting ? 0 : TXIF);
-    if (receives && *input)
-        ram[RCREG] = *input++;
+    if (*input && cyc >= next_input) {
+        if (received == 2)
+            fail("the PIC reads too late and loses a character");
+        fifo[received++] = *input++;
+        next_input = cyc + CHAR_CYCLES;
+    }
+    PIR1 =
+        (PIR1 & ~(RCIF | TXIF)) | (received ? RCIF : 0) | (waiting ? 0 : TXIF);
+    if (receives && received) {
+        ram[RCREG] = fifo[0];
+        fifo[0] = fifo[1];
+        received--;
+    }
     emu_step();
+    if (!(ram[RCSTA] & 0x10)) // CREN
+        received = 0;
     if (!sends)
         return 0;
     if (waiting)
@@ -95,6 +116,7 @@ static void ask(const char* text) {
     char c = 0;
 
     input = text;
+    next_input = cyc + CHAR_CYCLES;
     line[0] = 0;
     while (c != '\n') {
         c = run();
@@ -124,6 +146,14 @@ static int in_book(void) {
     mv_from = from;
     mv_to = to;
     return found;
+}
+
+// Lets the PIC run. It must not print anything.
+static void wait(double seconds) {
+    uint64_t end = cyc + (uint64_t)(seconds * 5e6);
+    while (cyc < end)
+        if (run())
+            fail("the PIC prints something in the turn of the player");
 }
 
 // Plays the move that the PIC printed.
@@ -170,21 +200,35 @@ static void choose(void) {
 }
 
 static void play(int pic_is_white) {
+    int after_hit = 0;
     reset();
     game_init();
+    received = 0;
     ask("");
     expect("YOUR TURN");
-    ask("l");
-    expect("LEVEL 1");
+    // Only the last level thinks in the turn of the player.
+    int slow = pic_is_white == (rand() & 1);
+    if (!slow) {
+        wait(0.1);
+        ask("l");
+        expect("LEVEL 1");
+    }
     if (pic_is_white) {
+        wait(0.1);
         ask("x");
         expect("PRESS START");
+        wait(0.1);
         ask("p");
     }
     for (int n = 0;; n++) {
         if (n || pic_is_white) {
             expect("THINKING");
+            uint64_t start = cyc;
             ask("");
+            if (after_hit) {
+                hits++;
+                hit_cycles += cyc - start;
+            }
             follow_pic();
             uint8_t state = game_state();
             if (state >= ST_MATE) {
@@ -198,10 +242,19 @@ static void play(int pic_is_white) {
 
         char text[5];
         choose();
+        wait(slow ? 0.1 + (rand() % 16) : 0.1);
+        int hit = 0;
+        if (slow && ram[expected_from] != NONE && rand() % 3) {
+            hit = 1;
+            mv_from = ram[expected_from];
+            mv_to = ram[expected_to];
+        }
         sprintf(text, "%c%d%c%d", 'a' + mv_from % 10, 8 - mv_from / 10,
                 'a' + mv_to % 10, 8 - mv_to / 10);
-        try_move();
+        if (!try_move())
+            fail("the PIC expects an illegal move");
         ask(text);
+        after_hit = hit;
         uint8_t state = game_state();
         char echo[16];
         sprintf(echo, "YOU %s%s", text, state == ST_CHECK ? " CHECK" : "");
@@ -212,6 +265,19 @@ static void play(int pic_is_white) {
             return;
         }
     }
+}
+
+static int find_variable(const char* symbols, const char* name) {
+    char l[600], n[300];
+    unsigned address;
+    FILE* f = fopen(symbols, "r");
+    while (f && fgets(l, sizeof l, f))
+        if (sscanf(l, "%299s %x", n, &address) == 2 && !strcmp(n, name)) {
+            fclose(f);
+            return address;
+        }
+    fail(name);
+    return 0;
 }
 
 int main(int argc, char** argv) {
@@ -230,12 +296,19 @@ int main(int argc, char** argv) {
     fflush(stdout);
     dup2(out, 1);
 
+    expected_from = find_variable(argv[2], "_expected_from");
+    expected_to = find_variable(argv[2], "_expected_to");
+
     srand(1);
     level = LEVELS;
     maxdepth = 0;
     for (int game = 0; game < GAMES; game++)
         play(game & 1);
+    if (!hits)
+        fail("the player never played the move that the PIC expects");
     printf("OK: %d games, %d moves, %d from the book, maximum stack depth %d\n",
            GAMES, moves, book_moves, maxdepth);
+    printf("    %d answers to an expected move, in %.1f s on average\n", hits,
+           hit_cycles / 5e6 / hits);
     return 0;
 }

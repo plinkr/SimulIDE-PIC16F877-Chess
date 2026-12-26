@@ -121,8 +121,8 @@ static uint8_t read_register(int a) {
     case PCL:
         return (uint8_t)s.pc;
     case PORTB:
-        // Only wait_key() reads the buttons, so the firmware is waiting for the
-        // player. No button is ever pressed.
+        // The firmware only reads the buttons in the turn of the player, while it
+        // waits or thinks. No button is ever pressed.
         if (s.rx_head == s.rx_tail)
             idle = 1;
         return 0xFF;
