@@ -16,7 +16,7 @@ Then open <http://localhost:8000>. `web/dist` is a static site, but it has to co
 because browsers do not load modules from `file://`.
 
 After each push to `main` that changes `web/` or `main.hex`, GitHub Actions builds the site, tests it and
-publishes it at <https://plinkr.github.io/SimulIDE-PIC16F877-Chess/>. The workflow is
+publishes it at <https://plinkr.github.io/PIC16F877-Chess/>. The workflow is
 `.github/workflows/web.yml`.
 
 ## Test
@@ -39,7 +39,11 @@ chess.js. It takes about a minute. After each change of the firmware, build the 
 | `site/worker.js` | Runs the PIC in a Web Worker |
 | `site/game.js` | State of the game, undo and draws |
 | `site/app.js` | The page |
+| `site/i18n.js` | The page in Spanish, and the messages in both languages |
 
+- The page is in Spanish if the browser prefers it to English, and in English otherwise. The English text
+  is in `index.html`, so a change there needs the same change in `site/i18n.js`. The display of the PIC is
+  always in English, because the text is in the firmware.
 - The page follows the game only through the serial port, never by RAM address, because the addresses
   change when the firmware is rebuilt. A new firmware works if its messages do not change.
 - The PIC measures its thinking time with its own clock. At full speed it plays the same moves, only

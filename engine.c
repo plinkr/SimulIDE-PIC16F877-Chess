@@ -1115,8 +1115,10 @@ uint8_t game_state(void) {
     return chk ? ST_MATE : ST_DRAW;
 }
 
-const uint8_t LEVEL_TICKS[LEVELS] = {5, 10, 19, 29, 48, TOP_TICKS};
-static const uint8_t LEVEL_DEPTH[LEVELS] = {1, 2, 3, 4, 5, 15};
+// Easy, normal and hard. Depth 1 does not see a stalemate, and gives one away
+// in many won games.
+const uint8_t LEVEL_TICKS[LEVELS] = {10, 29, TOP_TICKS};
+static const uint8_t LEVEL_DEPTH[LEVELS] = {2, 4, 15};
 __persistent uint8_t level;
 
 uint8_t think_mode;

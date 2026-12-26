@@ -73,3 +73,4 @@
 2026-12-25  worktree, level 6, 28864 nodes vs UCI_Elo 2100: 500 games +177 =45 -278, 39.9%, Elo difference -71 [-102, -41]
 2026-12-25  worktree, level 6, 28864 nodes vs UCI_Elo 2300: 500 games +138 =52 -310, 32.8%, Elo difference -125 [-155, -96]
 2026-12-25  worktree, level 6: about 1993 Elo
+2026-12-26  From here on there are 3 levels, which play like the old ones: 1 is the old 2, 2 is the old 4 and 3 is the old 6

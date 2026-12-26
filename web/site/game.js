@@ -5,8 +5,8 @@
 
 import { Chess } from "./vendor/chess.js";
 
-export const LEVELS = 6;
-const DEFAULT_LEVEL = 6; // of the firmware, after power-up
+export const LEVELS = 3;
+const DEFAULT_LEVEL = 3; // of the firmware, after power-up
 
 const levelKeys = (from, to) => "l".repeat((to - from + LEVELS) % LEVELS);
 
@@ -20,7 +20,7 @@ export class Game {
   human = "w";
   level = DEFAULT_LEVEL;
   result = null; // { winner: "w", "b" or null, reason }
-  error = null;
+  error = null; // a line of the PIC that does not fit the position
   lastThink = null; // { cycles, milliseconds }
   epoch = 0; // receive() drops the lines sent before a reset or an undo
 
@@ -164,6 +164,6 @@ export class Game {
   }
 
   #fail(text) {
-    this.error = `The PIC sent “${text}”, which does not fit this position.`;
+    this.error = text;
   }
 }

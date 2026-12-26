@@ -50,11 +50,12 @@ This also needs [Stockfish](https://stockfishchess.org/download/), which can lim
 
 ```sh
 tests/match.py elo --stockfish /path/to/stockfish --against 1700 1900 2100 2300 --games 500
-tests/match.py elo --stockfish /path/to/stockfish --level 1 2 3 4 5 --against 1320 1500 --games 200
+tests/match.py elo --stockfish /path/to/stockfish --level 1 2 --against 1320 1500 --games 200
 ```
 
 The table in the README comes from these two commands, with rounded numbers; the results are in
-`tests/strength.log`. The lines before the note about the 6 levels use the old levels, from 1 to 10.
+`tests/strength.log`. Two notes in it mark when the levels changed: from 10 to 6, and from 6 to 3. The
+results of levels 1, 2 and 3 are the ones of the old levels 2, 4 and 6, which play the same.
 Stockfish adds randomness to its moves, so the numbers change a little each time.
 
 `UCI_Elo` is anchored to the CCRL Blitz list. A limited Stockfish plays well and sometimes blunders,

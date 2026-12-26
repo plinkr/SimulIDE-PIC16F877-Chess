@@ -1,4 +1,4 @@
-# SimulIDE-PIC16F877-Chess
+# PIC16F877-Chess
 
 A chess game that runs on a PIC16F877: an 8-bit microcontroller with 368 bytes of RAM, 8192 words of
 flash and 5 MIPS. It draws the board on an ILI9341 display and takes moves from buttons or a serial
@@ -8,7 +8,7 @@ port. The circuit runs in [SimulIDE](https://github.com/Arcachofo/SimulIDE-dev).
 
 You can play either side. The PIC answers in up to 10 seconds, depending on the level.
 
-You can [play it in your browser](https://plinkr.github.io/SimulIDE-PIC16F877-Chess/). The
+You can [play it in your browser](https://plinkr.github.io/PIC16F877-Chess/). The
 [web version](web/README.md) runs the same firmware in an emulator.
 
 ## Quick start
@@ -29,7 +29,7 @@ If the board is mirrored, your SimulIDE is older than the fix for the ILI9341. U
 | Move the cursor diagonally | `Q` `E` `Z` `C` | |
 | Pick up or drop a piece | `F` | |
 | Play a move | | `e2e4` |
-| Next level, from 1 to 6 | `L` | `l` |
+| Next level, from 1 to 3 | `L` | `l` |
 | Swap sides | `X` | `x` |
 | Start: the PIC makes its move | `P` | `p` |
 | New game | | `n` |
@@ -43,13 +43,13 @@ If the board is mirrored, your SimulIDE is older than the fix for the ILI9341. U
 - The serial port also shows the messages of the display and every move, yours as `YOU e2e4` and the
   PIC's as `PIC e7e5`, so the log has the whole game. After you swap sides, the names swap too.
 - `n` starts a new game with the same side and level. The reset button also does that on a real chip,
-  but SimulIDE clears the RAM: you get White and level 6, the defaults.
-- Level 6 is the strongest, about 2000 Elo. See [Strength](#strength).
-- At level 6, after the opening book, the PIC also thinks in your turn: it guesses your move and prepares
+  but SimulIDE clears the RAM: you get White and level 3, the defaults.
+- Level 1 is easy, 2 is normal and 3 is hard, about 2000 Elo. See [Strength](#strength).
+- At level 3, after the opening book, the PIC also thinks in your turn: it guesses your move and prepares
   the answer until you press a button or type. If the guess is right, it answers sooner, sometimes at
   once.
 - The PIC plays the first moves from a small opening book, chosen at random, so games start in
-  different ways. After the book, the low levels nearly always give the same answer to the same
+  different ways. After the book, levels 1 and 2 nearly always give the same answer to the same
   position.
 
 ### Playing Black
@@ -82,7 +82,7 @@ Pass the compiler directory, the one that contains `bin/xc8-cc`:
 You can set `XC8_DIR` instead, or have `xc8-cc` in `PATH`. `XC8_DFP` overrides the location of the
 device pack. The result is `main.hex`.
 
-The firmware uses 99.3% of the flash and 99% of the RAM.
+The firmware uses 99.2% of the flash and 99% of the RAM.
 
 ## Tests
 
@@ -153,18 +153,15 @@ gcc -O2 -o build/gen_book gen_book.c && build/gen_book < openings.txt > build/bo
 
 | Level | Approximate Elo |
 |---|---|
-| 1 | 1150 |
-| 2 | 1350 |
-| 3 | 1500 |
-| 4 | 1650 |
-| 5 | 1700 |
-| 6 | 2000 |
+| 1, easy | 1350 |
+| 2, normal | 1650 |
+| 3, hard | 2000 |
 
 These figures are on the CCRL Blitz scale, which rates engines, and are not comparable with FIDE or
 Lichess ratings. They come from games on a PC, with the number of positions that the PIC searches in the
-time of each level, against Stockfish 19 limited with `UCI_Elo`. Level 6 scored 68% against 1700,
+time of each level, against Stockfish 19 limited with `UCI_Elo`. Level 3 scored 68% against 1700,
 56% against 1900, 40% against 2100 and 33% against 2300, in 500 games each. Expect an error of about
-150 points, and more in the low levels.
+150 points, and more in levels 1 and 2.
 [Measuring the strength](tests/strength.md) explains how to repeat it.
 
 ## Real hardware

@@ -3,7 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Can you beat an LED sign? Chess against a PIC16F877</title>
+    <title data-i18n="title">
+      Can you beat an LED sign? Chess against a PIC16F877
+    </title>
     <meta
       name="description"
       content="Play chess against the kind of chip that scrolls text on LED signs: a PIC16F877 with 368 bytes of RAM. Its real firmware runs in your browser."
@@ -15,9 +17,9 @@
   </head>
   <body>
     <header>
-      <h1>Can you beat an LED sign?</h1>
+      <h1 data-i18n="heading">Can you beat an LED sign?</h1>
       <!-- Keep it over 368 characters, or it would fit. -->
-      <p id="intro">
+      <p id="intro" data-i18n="intro">
         Your opponent is a PIC16F877, the kind of 8-bit chip that scrolls text
         on LED signs. It has 368 bytes of RAM, so this paragraph would not fit
         in it. It plays chess all the same. This page does not imitate the chip:
@@ -28,43 +30,58 @@
     </header>
 
     <main>
-      <div id="board" role="group" aria-label="Chessboard"></div>
+      <div
+        id="board"
+        role="group"
+        aria-label="Chessboard"
+        data-i18n-label="board"
+      ></div>
 
-      <section class="panel" aria-label="Game">
+      <section class="panel" aria-label="Game" data-i18n-label="game">
         <div class="status">
-          <p id="status" role="status">Loading the PIC…</p>
+          <p id="status" role="status" data-i18n="loading">Loading the PIC…</p>
           <p id="timing"></p>
         </div>
 
         <div class="settings">
           <label>
-            Level
+            <span data-i18n="level">Level</span>
             <select id="level">
-              <option value="1">1, easiest</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
-              <option value="6" selected>6, strongest</option>
+              <option value="1" data-i18n="easy">1-easy</option>
+              <option value="2" data-i18n="normal">2-normal</option>
+              <option value="3" data-i18n="hard" selected>3-hard</option>
             </select>
           </label>
           <label>
-            PIC speed
+            <span data-i18n="speed">PIC speed</span>
             <select id="speed">
-              <option value="fast" selected>Fast</option>
-              <option value="real">Real, 20 MHz</option>
+              <option value="fast" data-i18n="fast" selected>Fast</option>
+              <option value="real" data-i18n="real">Real, 20 MHz</option>
             </select>
           </label>
         </div>
 
         <div class="buttons">
-          <button type="button" id="undo" disabled>Undo</button>
-          <button type="button" id="switch" disabled>Switch sides</button>
-          <button type="button" id="new-white">New game: White</button>
-          <button type="button" id="new-black">New game: Black</button>
+          <button type="button" id="undo" data-i18n="undo" disabled>
+            Undo
+          </button>
+          <button type="button" id="switch" data-i18n="switch" disabled>
+            Switch sides
+          </button>
+          <button type="button" id="new-white" data-i18n="newWhite">
+            New game: White
+          </button>
+          <button type="button" id="new-black" data-i18n="newBlack">
+            New game: Black
+          </button>
         </div>
 
-        <ol id="moves" aria-label="Moves" tabindex="0"></ol>
+        <ol
+          id="moves"
+          aria-label="Moves"
+          data-i18n-label="moves"
+          tabindex="0"
+        ></ol>
       </section>
 
       <figure>
@@ -73,6 +90,7 @@
             viewBox="0 0 280 528"
             role="img"
             aria-label="The PIC16F877 wired to its display"
+            data-i18n-label="circuit"
           >
             <rect
               class="module"
@@ -160,15 +178,21 @@
               <text transform="translate(233 492) rotate(-90)">C3</text>
             </g>
             <text class="name" x="30" y="462">PIC16F877</text>
-            <text id="chip-state" x="30" y="479">starting</text>
+            <text id="chip-state" x="30" y="479" data-i18n="starting">
+              starting
+            </text>
           </svg>
           <canvas id="lcd" width="240" height="320"></canvas>
         </div>
         <figcaption>
-          The circuit, live. The firmware draws every pixel of the display, and
-          the board gets its moves through the serial port, RX and TX.
+          <span data-i18n="caption"
+            >The circuit, live. The firmware draws every pixel of the display,
+            and the board gets its moves through the serial port, RX and
+            TX.</span
+          >
           <a
-            href="https://github.com/plinkr/SimulIDE-PIC16F877-Chess/blob/main/docs/circuit.png"
+            href="https://github.com/plinkr/PIC16F877-Chess/blob/main/docs/circuit.png"
+            data-i18n="wholeCircuit"
             >See the whole circuit</a
           >.
         </figcaption>
@@ -177,9 +201,9 @@
 
     <footer>
       <p>
-        <a href="https://github.com/plinkr/SimulIDE-PIC16F877-Chess"
+        <a href="https://github.com/plinkr/PIC16F877-Chess" data-i18n="source"
           >Source code and circuit</a
-        >. Pawns always promote to a queen.
+        >. <span data-i18n="promotion">Pawns always promote to a queen.</span>
       </p>
     </footer>
   </body>

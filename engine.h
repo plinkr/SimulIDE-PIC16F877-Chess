@@ -57,7 +57,7 @@ extern uint8_t think_mode;
 #define TM_ENDLESS 2 // for time_up(): do not look at the clock
 #define TM_RESUME 4  // go on with the last search, from the same position
 
-#define LEVELS 6
+#define LEVELS 3
 extern __persistent uint8_t level; // 1 to LEVELS; startup does not clear it
 extern const uint8_t LEVEL_TICKS[LEVELS]; // thinking time, in units of 0.1 s
 #define TOP_TICKS 95                      // of the last level

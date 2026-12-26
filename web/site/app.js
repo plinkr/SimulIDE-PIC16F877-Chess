@@ -1,17 +1,13 @@
 // The page: the board, the controls and the display of the PIC.
 
 import { Game } from "./game.js";
+import { LANGUAGES, languageOf, pickLocale, translatePage } from "./i18n.js";
 import { CLOCK, LCD_HEIGHT, LCD_WIDTH } from "./pic.js";
 
-const PIECES = {
-  p: "pawn",
-  n: "knight",
-  b: "bishop",
-  r: "rook",
-  q: "queen",
-  k: "king",
-};
-const COLORS = { w: "White", b: "Black" };
+const LOCALE = pickLocale(navigator.languages);
+const TEXT = LANGUAGES[languageOf(LOCALE)].messages;
+translatePage(languageOf(LOCALE));
+
 const DRAG_START = 5; // pixels
 const WIRE_LIGHT = 150; // ms
 const ARROWS = { ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 };
@@ -242,15 +238,17 @@ function render() {
       file.textContent = name[0];
       square.append(file);
     }
-    let label = name;
     if (piece) {
       const image = document.createElement("img");
       image.src = `pieces/${piece.color}${piece.type}.svg`;
       image.alt = "";
       square.append(image);
-      label += `, ${COLORS[piece.color]} ${PIECES[piece.type]}`;
     }
-    if (target) label += ", legal move";
+    let label = TEXT.square(
+      name,
+      piece && TEXT.pieces[piece.color][piece.type],
+    );
+    if (target) label += `, ${TEXT.legalMove}`;
     square.setAttribute("aria-label", label);
     square.setAttribute("aria-pressed", String(name === selected));
   });
@@ -282,14 +280,13 @@ function renderMoves(moves) {
 function statusText() {
   const { result, human, chess } = game;
   if (failure) return failure;
-  if (game.error) return `${game.error} Start a new game.`;
+  if (game.error) return TEXT.wrongLine(game.error);
   if (result?.winner)
-    return result.winner === human
-      ? "Checkmate. You win!"
-      : "Checkmate. The PIC wins.";
-  if (result) return `Draw by ${result.reason}.`;
-  if (game.thinking) return "The PIC is thinking…";
-  return `${chess.inCheck() ? "Check. " : ""}Your turn, you play ${COLORS[human]}.`;
+    return result.winner === human ? TEXT.youWin : TEXT.picWins;
+  if (result) return TEXT.draws[result.reason];
+  if (game.thinking) return TEXT.picThinking;
+  const turn = TEXT.yourTurn[human];
+  return chess.inCheck() ? `${TEXT.check} ${turn}` : turn;
 }
 
 function renderStatus() {
@@ -300,18 +297,25 @@ function renderStatus() {
   status.classList.toggle("error", Boolean(failure || game.error));
 }
 
-const seconds = (value) => `${value.toFixed(value < 1 ? 2 : 1)} s`;
+function seconds(value) {
+  const digits = value < 1 ? 2 : 1;
+  const number = value.toLocaleString(LOCALE, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return `${number} s`;
+}
 
 function renderTiming(cycles) {
   let text = "";
   if (game.thinking) {
     const time = game.thinkingCycles(cycles) / CLOCK;
-    if (time) text = `${seconds(time)} on its clock`;
+    if (time) text = TEXT.clock(seconds(time));
   } else if (game.lastThink) {
     const pic = game.lastThink.cycles / CLOCK;
     const here = game.lastThink.milliseconds / 1000;
-    text = `It thought for ${seconds(pic)} on its clock, ${seconds(here)} on yours.`;
-    if (thinkingAhead) text += " Now it prepares its next answer.";
+    text = TEXT.thought(seconds(pic), seconds(here));
+    if (thinkingAhead) text += ` ${TEXT.thinksAhead}`;
   }
   if (element("timing").textContent !== text)
     element("timing").textContent = text;
@@ -320,7 +324,7 @@ function renderTiming(cycles) {
 function renderChip() {
   const thinking = game.thinking || thinkingAhead;
   const state = element("chip-state");
-  const text = thinking ? "thinking" : "waiting";
+  const text = thinking ? TEXT.chipThinking : TEXT.chipWaiting;
   if (state.textContent !== text) state.textContent = text;
   state.classList.toggle("thinking", thinking);
 }
@@ -333,7 +337,7 @@ function lightWire(name) {
 }
 
 function fail(text) {
-  failure = `The emulator does not work in this browser. ${text}`;
+  failure = TEXT.noEmulator(text);
   renderStatus();
 }
 

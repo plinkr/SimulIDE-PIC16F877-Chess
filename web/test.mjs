@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { Game } from "./site/game.js";
+import { LANGUAGES, pickLocale } from "./site/i18n.js";
 import { CLOCK, LCD_WIDTH, Pic } from "./site/pic.js";
 
 const file = (name) => new URL(`dist/${name}`, import.meta.url);
@@ -105,7 +106,7 @@ test("whole games at level 1", async (t) => {
 test("the level sets the thinking time", async () => {
   const { game, lines, finish } = await setup();
   const times = [];
-  for (const level of [1, 6]) {
+  for (const level of [1, 3]) {
     game.setLevel(level);
     game.start("w");
     game.move("a2", "a3"); // out of the opening book
@@ -257,4 +258,23 @@ test("the display shows the board", async () => {
   assert.deepEqual(at(25, 161), [247, 219, 181]);
   assert.deepEqual(at(52, 161), [181, 138, 99]);
   assert.deepEqual(at(5, 5), [41, 40, 41]);
+});
+
+test("the page is translated", async () => {
+  assert.equal(pickLocale(["es-MX", "en"]), "es-MX");
+  assert.equal(pickLocale(["fr", "es"]), "es");
+  assert.equal(pickLocale(["en-US", "es"]), "en-US");
+  assert.equal(pickLocale(["fr"]), "en");
+
+  const html = await readFile(file("index.html"), "utf8");
+  const used = [...html.matchAll(/data-i18n(?:-label)?="(\w+)"/g)];
+  const keys = (object) => Object.keys(object).sort();
+  const { en, es } = LANGUAGES;
+  assert.deepEqual(used.map(([, key]) => key).sort(), keys(es.page));
+  assert.deepEqual(keys(es.messages), keys(en.messages));
+  assert.deepEqual(keys(es.messages.draws), keys(en.messages.draws));
+  assert.ok(
+    es.page.intro.length > 368,
+    "the introduction would fit in the RAM",
+  );
 });
